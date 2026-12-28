@@ -17,9 +17,9 @@ function spriteLayers(prefix, paths) {
 function footballPlayer(sprite) {
   // Distances are in one-third pixels of the 2048px source.
   const parts = {
-    shoulder: 'M217 205L226 174 255 163Q275 196 269 236L219 214Z',
-    chest: 'M201 132H275V20H442V237L461 283 426 307 394 272 382 360 315 370 258 363 259 235 215 210Z',
-    upper: 'M197 215L222 209 268 230 246 273 231 297 192 290Z',
+    shoulder: 'M215 205Q221 169 239 164Q269 171 271 209L266 228Q245 212 223 211Z',
+    chest: 'M249 156L265 128H275V20H442V237L461 283 426 307 394 272 382 360 315 370 258 363 261 253 271 230Q278 176 249 156Z',
+    upper: 'M196 214L223 207Q254 210 270 232L246 273 231 297 192 290Z',
     sleeve: 'M192 272Q210 253 236 276L241 310 252 327 228 345 193 301Z',
     palm: 'M227 339L243 324 251 329 286 320C295 320 290 329 276 333Q269 339 288 347L308 345Q315 349 296 363L283 367H264L230 353Z',
     legs: 'M254 362L303 360 387 351 401 353L503 679H156L191 450Z',
@@ -37,6 +37,9 @@ function footballPlayer(sprite) {
       <path d="M261 307l28 12-15 1 32 15" fill="#285398"/>`
   return `<svg viewBox="0 0 682.667 682.667" aria-hidden="true">
     <defs>
+      <radialGradient id="pad" cx=".35" cy=".2" r=".8">
+        <stop stop-color="#527cc2"/><stop offset=".55" stop-color="#244e98"/><stop offset="1" stop-color="#102246"/>
+      </radialGradient>
       <image id="igorArt" width="682.667" height="682.667" href="${sprite}"/>
       ${clips}
     </defs>
@@ -54,12 +57,16 @@ function footballPlayer(sprite) {
     <path class="i-wall" fill="#b9eaff" d="M537 143Q711 303 539 478Q638 300 537 143Z"/>
     <g class="qb-pose">
       <g class="qb-torso">
+        <path d="M253 156Q271 152 300 179L288 261 261 269Q260 228 237 206Q217 170 253 156Z" fill="url(#pad)" stroke="#101c33" stroke-width="2"/>
         ${layer('chest')}
         ${jersey}
         <g class="qb-lead">${layer('block')}</g>
-        <ellipse cx="244" cy="214" rx="22" ry="24" fill="#232128" stroke="#181923" stroke-width="2"/>
+
         <g class="qb-upper">${layer('upper')}</g>
-        ${layer('shoulder')}
+        <g class="qb-shoulder">
+          <path d="M222 212C211 181 234 154 257 170Q278 186 267 231Q249 215 222 212Z" fill="url(#pad)" stroke="#101c33" stroke-width="2"/>
+          ${layer('shoulder')}
+        </g>
         <g class="qb-elbow"><circle r="19" fill="#27242a"/></g>
         <g class="qb-forearm">${layer('sleeve')}</g>
         <g class="qb-glove">

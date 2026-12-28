@@ -26,16 +26,22 @@ function passPose(time) {
   const [, x, y, angle, wrist, lean, lead] = b.map((v, i) => a[i] + (v - a[i]) * t)
   const wx = x + 57 * Math.cos(angle * rad)
   const wy = y + 57 * Math.sin(angle * rad)
-  // Rotate the upper arm around the shoulder. Foreshortening follows elbow depth.
-  const dx = x - 244,
-    dy = y - 214
+  // The sleeve and the upper arm share a shoulder socket and elbow direction.
+  // Keep the padded jersey rigid. Only the exposed arm changes projected length.
+  const lift = Math.min(1, Math.max(0, (285 - y) / 140))
+  const sx = 249 + lift * (x - 217) * 0.19
+  const sy = 196 - 16 * lift
+  const dx = x - sx
+  const dy = y - sy
   const direction = Math.atan2(dy, dx) / rad
-  const upper = `translate(244 214) rotate(${direction}) scale(${
-    Math.hypot(dx, dy) / 78
-  } 1) rotate(-110.3) translate(-244 -214)`
+  const rest = Math.atan2(91, -32) / rad
+  const stretch = Math.hypot(dx, dy) / Math.hypot(32, 91)
+  const shoulder = `translate(${sx} ${sy}) rotate(${direction - rest}) translate(-249 -196)`
+  const upper = `translate(${sx} ${sy}) rotate(${direction}) scale(${stretch} 1) rotate(${-rest}) translate(-249 -196)`
   const forearm = `translate(${x} ${y}) rotate(${angle - 66}) translate(-217 -287)`
   const glove = `translate(${wx} ${wy}) rotate(${wrist}) translate(-240 -339)`
   return {
+    shoulder,
     upper,
     forearm,
     glove,
@@ -69,6 +75,7 @@ function quarterbackPass(fighter, enemy, onHit) {
   const targetY = (plant.top + plant.height * 0.4 - fieldBox.top) * scale
   const nodes = {}
   for (const name of [
+    'shoulder',
     'upper',
     'elbow',
     'forearm',
@@ -99,7 +106,7 @@ function quarterbackPass(fighter, enemy, onHit) {
     const time = Math.max(0, now - start)
     if (time >= passDuration || !svg.isConnected) return stop()
     const pose = passPose(time)
-    for (const name of ['upper', 'elbow', 'forearm', 'glove', 'torso', 'lead']) {
+    for (const name of ['shoulder', 'upper', 'elbow', 'forearm', 'glove', 'torso', 'lead']) {
       nodes[name].setAttribute('transform', pose[name])
     }
     nodes.ball.setAttribute('opacity', pose.ball)

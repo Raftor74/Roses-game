@@ -259,14 +259,22 @@ const fighter = { querySelector: () => svg, classList: { add() {}, remove() {} }
 const enemy = { getBoundingClientRect: () => ({ width: 305, height: 280, left: 720, top: 145 }) }
 let hits = 0
 passContext.quarterbackPass(fighter, enemy, () => hits++)
+const sleeve = joints.get('.qb-shoulder')
+const readySleeve = sleeve.transform
 nextFrame(300)
+const raisedSleeve = sleeve.transform
+assert.notEqual(raisedSleeve, readySleeve)
+assert(!raisedSleeve.includes('scale('))
 assert.equal(joints.get('.qb-ball').opacity, 1)
 nextFrame(500)
+assert.notEqual(sleeve.transform, raisedSleeve)
 assert.equal(joints.get('.qb-ball').opacity, 0)
 assert.equal(joints.get('.qb-flight').opacity, 1)
 assert.equal(hits, 0)
 nextFrame(810)
 assert.equal(hits, 1)
+nextFrame(840)
+assert.equal(sleeve.transform, readySleeve)
 nextFrame(950)
 assert.equal(hits, 1)
 assert.equal(nextFrame, null)
