@@ -196,10 +196,21 @@ for (const [, file] of page.matchAll(/(?:src|href)="([^"#]+)"/g)) {
     for (const [, url] of read(file).matchAll(/url\(["']?([^)"']+)["']?\)/g)) checkResource(url, file)
   }
 }
-for (const hero of catalog) {
-  checkResource(hero.portrait)
+// Exercise the actual selection markup. Relative image URLs must resolve from
+// index.html, not from assets/css/ where journey.css lives.
+const portraits = []
+context.document = {
+  querySelector: (selector) => selector === '#portraits' ? { append: button => portraits.push(button) } : {},
+  createElement: () => ({ style: { setProperty() {} } }),
+  addEventListener() {},
+}
+vm.runInContext(read('assets/js/game.js'), context)
+assert.equal(portraits.length, catalog.length)
+for (const [index, hero] of catalog.entries()) {
+  const sources = [...portraits[index].innerHTML.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(m => m[1])
+  assert.deepEqual(sources, [hero.portrait, hero.startingArtifact.icon])
+  for (const url of sources) checkResource(url)
   checkResource(hero.sprite)
-  checkResource(hero.startingArtifact.icon)
 }
 function checkFolder(folder) {
   for (const entry of fs.readdirSync(path.join(__dirname, folder), { withFileTypes: true })) {

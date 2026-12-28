@@ -32,10 +32,9 @@ heroes.forEach((hero, i) => {
   const item = hero.startingArtifact
   button.className = 'portrait'
   button.style.setProperty('--color', hero.color)
-  button.style.setProperty('--portrait', 'url("' + hero.portrait + '")')
   button.style.setProperty('--offset', hero.portraitOffset + '%')
   button.innerHTML = `
-    <span class="picture"></span>
+    <span class="picture"><img src="${hero.portrait}" alt=""></span>
     <strong>${hero.name}</strong>
     <b>${relicIcon(item)} Артефакт «${item.name}»</b>
     <span>${effect(item)}</span>`

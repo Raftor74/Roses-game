@@ -55,8 +55,22 @@
   display: block;
   width: 100%;
   aspect-ratio: 1/1.03;
-  background: linear-gradient(transparent 65%, var(--color)),
-    var(--portrait) center var(--offset) / cover;
+  position: relative;
+}
+.picture img,
+.picture::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.picture img {
+  object-fit: cover;
+  object-position: center var(--offset);
+}
+.picture::after {
+  content: '';
+  background: linear-gradient(transparent 65%, var(--color));
 }
 .portrait strong {
   position: relative;
