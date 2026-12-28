@@ -1,0 +1,16 @@
+{
+  "name": "Мира",
+  "order": 30,
+  "maxHp": 34,
+  "animation": "basic",
+  "portrait": "portrait.jpg",
+  "sprite": "battle.png",
+  "color": "#223551",
+  "portraitOffset": 12,
+  "artifact": {
+    "name": "Лунная роса",
+    "icon": "artifact.png",
+    "type": "heal",
+    "bonus": 2
+  }
+}

@@ -1,0 +1,526 @@
+.actor {
+  position: absolute;
+  bottom: 28%;
+  height: min(48%, 29vw);
+  aspect-ratio: 260/230;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.actor:before {
+  content: '';
+  position: absolute;
+  bottom: 1%;
+  left: 10%;
+  width: 80%;
+  height: 10%;
+  background: #162412a6;
+  filter: blur(4px);
+  border-radius: 50%;
+}
+.actor svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  position: relative;
+  stroke: none;
+  filter: drop-shadow(0 3px 1px #35130d44);
+}
+#plant svg {
+  filter: hue-rotate(var(--hue)) drop-shadow(0 3px 1px #35130d44);
+}
+#plant.boss {
+  height: min(55%, 33vw);
+}
+.stalk {
+  transform-origin: 138px 215px;
+  animation: sway 1.6s ease-in-out infinite alternate;
+}
+.head {
+  transform-origin: 114px 102px;
+  animation: nod 1.7s ease-in-out infinite alternate;
+}
+.jaw {
+  transform-origin: 131px 96px;
+  animation: chomp 1.3s ease-in-out infinite alternate;
+}
+[data-motion='bite'] {
+  animation: lunge 0.72s ease;
+  --dx: -19vw;
+}
+[data-motion='bite'] .jaw {
+  animation: bite 0.72s ease;
+}
+[data-motion='hurt'] {
+  animation: hurt 0.4s ease;
+}
+[data-motion='guard'] {
+  animation: guard 0.65s ease;
+}
+[data-motion='restore'] {
+  animation: restore 0.7s ease;
+}
+[data-motion='fallen'] {
+  animation: fallen 0.55s ease forwards;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes nod {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes chomp {
+  to {
+    transform: rotate(12deg);
+  }
+}
+@keyframes bite {
+  38% {
+    transform: rotate(-18deg);
+  }
+  68% {
+    transform: rotate(26deg);
+  }
+}
+@keyframes lunge {
+  55%,
+  68% {
+    transform: translate(calc(-50% + var(--dx, 17vw)), -6%);
+  }
+}
+@keyframes hurt {
+  30%,
+  65% {
+    translate: 5% 0;
+    filter: brightness(1.9);
+  }
+  48% {
+    translate: -4% 0;
+  }
+}
+@keyframes guard {
+  50% {
+    filter: drop-shadow(0 0 16px #59ceff) brightness(1.3);
+  }
+}
+@keyframes restore {
+  50% {
+    filter: drop-shadow(0 0 16px #91ff55) brightness(1.3);
+    translate: 0 -6%;
+  }
+}
+@keyframes fallen {
+  to {
+    opacity: 0;
+    translate: 0 20%;
+    rotate: 15deg;
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
+  .actor {
+    bottom: 24%;
+    height: min(43%, 35vw);
+  }
+  #plant.boss {
+    height: min(47%, 37vw);
+  }
+}
+.impact {
+  position: absolute;
+  top: 44%;
+  width: 18%;
+  height: 1.6%;
+  margin-left: -9%;
+  background: #fffadc;
+  box-shadow: 0 0 15px 3px #ffd253;
+  border-radius: 100%;
+  pointer-events: none;
+  opacity: 0;
+  animation: spark 0.28s ease-out;
+}
+.impact.enemy {
+  animation-delay: 0.12s;
+}
+@keyframes spark {
+  from {
+    opacity: 0;
+    transform: rotate(-48deg) scaleX(0.1);
+  }
+  40% {
+    opacity: 1;
+    transform: rotate(-48deg) scaleX(1);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(-48deg) scaleX(1.3);
+  }
+}
+
+/* Shared fighter sizing and movement */
+/* Tanya's joints use the same local coordinates as the SVG clipping paths. */
+#fighter {
+  height: min(55%, 33vw);
+  aspect-ratio: 1;
+}
+#fighter:is(.is-tanya, .is-basic) {
+  --reach: clamp(30vw, calc(58vw - 33vh), 43vw);
+}
+#fighter:is(.is-tanya, .is-basic):before {
+  left: 25%;
+  width: 48%;
+  height: 6%;
+}
+.t-body {
+  transform-origin: 330px 362px;
+  animation: breathe 3s ease-in-out infinite alternate;
+}
+.t-cape {
+  transform-origin: 224px 254px;
+  animation: drift 2.2s ease-in-out infinite alternate;
+}
+.t-arm {
+  transform-origin: 424px 291px;
+  animation: ready 2.4s ease-in-out infinite alternate;
+}
+.t-jaw {
+  transform-origin: 530px 258px;
+}
+.t-guard {
+  opacity: 0;
+}
+@keyframes breathe {
+  from {
+    transform: rotate(-0.6deg);
+  }
+  to {
+    transform: translateY(-4px) rotate(0.65deg);
+  }
+}
+@keyframes drift {
+  from {
+    transform: rotate(1deg);
+  }
+  to {
+    transform: rotate(-2.6deg);
+  }
+}
+@keyframes ready {
+  from {
+    transform: rotate(1deg);
+  }
+  to {
+    transform: rotate(-6deg);
+  }
+}
+#fighter:is(.is-tanya, .is-basic)[data-motion='slash'] {
+  animation: dash 0.56s ease-in-out;
+}
+[data-motion='slash'] .t-body {
+  animation: lean 0.56s ease-in-out;
+}
+[data-motion='slash'] .t-arm {
+  animation: prune 0.56s ease-in-out;
+}
+[data-motion='slash'] .t-jaw {
+  animation: snipTanya 0.56s ease-in-out;
+}
+@keyframes dash {
+  12% {
+    transform: translateX(-55%);
+  }
+  44%,
+  56% {
+    transform: translateX(calc(-50% + var(--reach)));
+  }
+  78% {
+    transform: translate(calc(-50% + var(--reach) * 0.46), -4%);
+  }
+}
+@keyframes lean {
+  15% {
+    transform: rotate(-3deg);
+  }
+  50%,
+  62% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes prune {
+  28% {
+    transform: rotate(-43deg);
+  }
+  56% {
+    transform: rotate(13deg);
+  }
+}
+@keyframes snipTanya {
+  32%,
+  85% {
+    transform: rotate(0);
+  }
+  49%,
+  63% {
+    transform: rotate(-16deg);
+  }
+}
+[data-motion='guard'] .t-arm {
+  animation: parry 0.65s ease;
+}
+[data-motion='guard'] .t-guard {
+  animation: barrier 0.65s ease;
+}
+[data-motion='hurt'] .t-body {
+  animation: recoil 0.4s ease;
+}
+[data-motion='restore'] .t-arm {
+  animation: parry 0.7s ease;
+}
+[data-motion='fallen'] .t-body {
+  animation: bow 0.55s ease forwards;
+}
+#fighter.victory .t-salute {
+  transform-origin: 424px 291px;
+  animation: salute 0.5s 0.55s ease forwards;
+}
+@keyframes parry {
+  35%,
+  70% {
+    transform: rotate(-48deg);
+  }
+}
+@keyframes barrier {
+  35%,
+  65% {
+    opacity: 0.9;
+  }
+}
+@keyframes recoil {
+  30% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes bow {
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes salute {
+  to {
+    transform: rotate(-54deg);
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
+  #fighter {
+    height: min(48%, 40vw);
+  }
+  #fighter:is(.is-tanya, .is-basic) {
+    --reach: 31vw;
+  }
+}
+#fighter:is(.is-tanya, .is-basic)[data-motion='slash']
+  ~ #plant:is([data-motion='hurt'], [data-motion='fallen']),
+#fighter:is(.is-tanya, .is-basic)[data-motion='slash'] ~ .impact.enemy {
+  animation-delay: 0.22s;
+}
+
+/* Igor's elbow pivots follow the illustration, while the ball travels in field coordinates. */
+#fighter.is-igor {
+  --reach: clamp(30cqw, calc(58cqw - 33vh), 43cqw);
+}
+#fighter.is-igor:before {
+  left: 23%;
+  width: 50%;
+  height: 6%;
+}
+.i-body {
+  transform-origin: 322px 359px;
+  animation: breathe 2.4s ease-in-out infinite alternate;
+}
+.i-block {
+  transform-origin: 435px 288px;
+  animation: ready 2s ease-in-out infinite alternate;
+}
+.i-throw,
+.i-salute {
+  transform-origin: 217px 287px;
+}
+.i-wall,
+.pass {
+  opacity: 0;
+}
+.i-wall {
+  stroke: #edfaff;
+  stroke-width: 6px;
+}
+.pass {
+  position: absolute;
+  left: 35%;
+  top: 32%;
+  width: 15%;
+  aspect-ratio: 100/64;
+}
+[data-motion='pass'] .pass {
+  animation: flight 0.64s linear;
+}
+[data-motion='pass'] .i-body {
+  animation: lean 0.64s ease;
+}
+[data-motion='pass'] .i-throw {
+  animation: toss 0.64s ease;
+}
+[data-motion='pass'] .i-ball {
+  animation: release 0.64s linear;
+}
+[data-motion='pass'] .i-block {
+  animation: brace 0.64s ease;
+}
+@keyframes toss {
+  12% {
+    transform: rotate(12deg);
+  }
+  30% {
+    transform: rotate(-50deg);
+  }
+  44% {
+    transform: rotate(-75deg);
+  }
+}
+@keyframes release {
+  0%,
+  29%,
+  95%,
+  100% {
+    opacity: 1;
+  }
+  30%,
+  86% {
+    opacity: 0;
+  }
+}
+@keyframes flight {
+  0%,
+  29% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(-22deg);
+  }
+  42% {
+    transform: translate(14cqw, -7cqw) rotate(-8deg);
+  }
+  54% {
+    transform: translate(28cqw, -9cqw) rotate(5deg);
+  }
+  66% {
+    transform: translate(42cqw, -7cqw) rotate(17deg);
+  }
+  77% {
+    opacity: 1;
+    transform: translate(55cqw, -1cqw) rotate(30deg);
+  }
+  79%,
+  100% {
+    opacity: 0;
+    transform: translate(56cqw, 0) rotate(33deg);
+  }
+}
+#fighter[data-motion='pass'] ~ #plant:is([data-motion='hurt'], [data-motion='fallen']),
+#fighter[data-motion='pass'] ~ .impact.enemy {
+  animation-delay: 0.45s;
+}
+#fighter[data-motion='rush'] {
+  animation: dash 0.6s ease-in-out;
+}
+[data-motion='rush'] .i-body {
+  animation: lean 0.6s ease;
+}
+[data-motion='rush'] .i-throw {
+  animation: tuck 0.6s ease;
+}
+[data-motion='rush'] .i-block,
+[data-motion='guard'] .i-block {
+  animation: brace 0.65s ease;
+}
+[data-motion='guard'] .i-wall {
+  animation: barrier 0.65s ease;
+}
+[data-motion='guard'] .i-throw,
+[data-motion='restore'] .i-throw {
+  animation: tuck 0.7s ease;
+}
+#fighter[data-motion='rush'] ~ #plant:is([data-motion='hurt'], [data-motion='fallen']),
+#fighter[data-motion='rush'] ~ .impact.enemy {
+  animation-delay: 0.25s;
+}
+@keyframes brace {
+  35%,
+  68% {
+    transform: rotate(-42deg);
+  }
+}
+@keyframes tuck {
+  45%,
+  70% {
+    transform: rotate(-51deg);
+  }
+}
+[data-motion='hurt'] .i-body {
+  animation: recoil 0.4s ease;
+}
+[data-motion='fallen'] .i-body {
+  animation: bow 0.55s ease forwards;
+}
+#fighter.victory .i-salute {
+  animation: celebrate 0.43s 0.65s ease forwards;
+}
+#fighter.victory .i-block {
+  animation: brace 0.6s ease, cheer 0.43s 0.65s ease forwards;
+}
+@keyframes celebrate {
+  to {
+    transform: rotate(-65deg);
+  }
+}
+@keyframes cheer {
+  to {
+    transform: rotate(-82deg);
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
+  #fighter.is-igor {
+    --reach: 31cqw;
+  }
+}
+
+/* One transparent PNG is enough for the default character. */
+.basicSprite {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 95%;
+  animation: basicIdle 2s ease-in-out infinite alternate;
+}
+@keyframes basicIdle {
+  to {
+    transform: rotate(1.2deg);
+  }
+}
+#fighter.victory .basicSprite {
+  animation: basicVictory 0.45s 0.56s ease;
+}
+@keyframes basicVictory {
+  50% {
+    transform: translateY(-9%);
+  }
+}

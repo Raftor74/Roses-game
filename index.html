@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Шипы и лепестки</title>
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/journey.css" />
+    <link rel="stylesheet" href="assets/css/actors.css" />
+    <script defer src="assets/js/characters.js"></script>
+    <script defer src="assets/js/content.js"></script>
+    <script defer src="assets/js/battle.js"></script>
+    <script defer src="assets/js/actors.js"></script>
+    <script defer src="assets/js/game.js"></script>
+  </head>
+  <body>
+    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="bolt" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M15 0 3 14h7L8 24l13-14h-8z" />
+      </symbol>
+      <symbol id="pin" viewBox="0 0 24 24">
+        <path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="3" />
+      </symbol>
+      <symbol id="restart" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></symbol>
+      <symbol id="help" viewBox="0 0 24 24">
+        <path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19v.2" />
+      </symbol>
+      <symbol id="sword" viewBox="0 0 24 24">
+        <path d="m8 13 11-11h3v3L11 16M5 11l8 8M9 15l-6 6M2 19l3 3" />
+      </symbol>
+      <symbol id="shield" viewBox="0 0 24 24"><path d="M3 6 12 2l9 4q0 12-9 16Q3 18 3 6Z" /></symbol>
+      <symbol id="heal" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z" /></symbol>
+      <symbol id="pile" viewBox="0 0 24 24">
+        <rect x="7" y="2" width="14" height="18" rx="2" />
+        <path d="M3 6v14q0 3 3 3h11M14 7l3 4-3 4-3-4Z" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7" /></symbol>
+    </svg>
+    <section id="choose" class="screen">
+      <div class="eyebrow">✦　Розенвальд　✦</div>
+      <h2>Шипы и лепестки</h2>
+      <p>Выберите своего героя</p>
+      <div id="portraits"></div>
+    </section>
+    <section id="map" class="screen" hidden>
+      <div class="eyebrow">
+        <span id="status"></span> <button class="relic" id="mapArtifact"></button>
+      </div>
+      <h2>Розенвальд</h2>
+      <p id="step"></p>
+      <div id="paths"></div>
+      <button id="collection"></button>
+      <button id="back">Сменить героя</button>
+    </section>
+    <main hidden>
+      <section class="field" aria-label="Поле боя">
+        <header>
+          <button class="relic" id="battleArtifact"></button>
+          <div class="place">
+            <svg><use href="#pin" /></svg> Розенвальд <i></i> <span id="round"></span>
+          </div>
+          <nav>
+            <button id="rules" aria-label="Как играть" title="Как играть">
+              <svg><use href="#help" /></svg>
+            </button>
+            <button id="restartGame" aria-label="Начать заново" title="Начать заново">
+              <svg><use href="#restart" /></svg>
+            </button>
+          </nav>
+        </header>
+        <div class="actor hero" id="fighter"></div>
+        <div class="actor enemy" id="plant"></div>
+
+        <div id="intent">
+          <svg><use href="#sword" /></svg> Атака <b id="damage"></b>
+        </div>
+        <div class="unit hero">
+          <span id="who"></span> <span id="armor"></span>
+          <div class="bar" id="life"></div>
+        </div>
+        <div class="unit enemy">
+          <span id="monster"></span>
+          <div class="bar" id="foe"></div>
+        </div>
+      </section>
+      <section class="controls">
+        <div id="turn" aria-live="polite"></div>
+        <div class="energy">
+          <div>
+            <svg><use href="#bolt" /></svg><strong id="power"></strong><span id="energyMax"></span>
+          </div>
+          Энергия
+        </div>
+        <div id="hand"></div>
+        <button id="end">
+          Завершить ход <svg><use href="#arrow" /></svg>
+        </button>
+        <button id="deck" class="pile">
+          <svg><use href="#pile" /></svg> Колода <b></b>
+        </button>
+        <button id="discard" class="pile">
+          <svg><use href="#pile" /></svg> Сброс <b></b>
+        </button>
+      </section>
+    </main>
+    <dialog>
+      <h2></h2>
+      <div id="info"></div>
+      <form method="dialog">
+        <button id="cancel">Назад</button><button id="accept">Продолжить</button>
+      </form>
+    </dialog>
+  </body>
+</html>

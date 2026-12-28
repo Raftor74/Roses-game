@@ -1,0 +1,16 @@
+{
+  "order": 20,
+  "name": "Игорь",
+  "maxHp": 32,
+  "animation": "igor",
+  "portrait": "portrait.jpg",
+  "sprite": "battle.png",
+  "portraitOffset": 10,
+  "color": "#081d29",
+  "artifact": {
+    "name": "Шлем игрока",
+    "icon": "artifact.png",
+    "type": "defense",
+    "bonus": 1
+  }
+}

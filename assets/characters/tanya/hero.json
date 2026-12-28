@@ -1,0 +1,16 @@
+{
+  "order": 10,
+  "name": "Таня",
+  "maxHp": 32,
+  "animation": "tanya",
+  "portrait": "portrait.jpg",
+  "sprite": "battle.png",
+  "portraitOffset": 12,
+  "color": "#062324",
+  "artifact": {
+    "name": "Секатор",
+    "icon": "artifact.png",
+    "type": "attack",
+    "bonus": 1
+  }
+}
