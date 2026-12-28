@@ -17,6 +17,11 @@ function spriteLayers(prefix, paths) {
 function footballPlayer(sprite) {
   // Distances are in one-third pixels of the 2048px source.
   const parts = {
+    shoulder: 'M217 205L226 174 255 163Q275 196 269 236L219 214Z',
+    chest: 'M201 132H275V20H442V237L461 283 426 307 394 272 382 360 315 370 258 363 259 235 215 210Z',
+    upper: 'M197 215L222 209 268 230 246 273 231 297 192 290Z',
+    sleeve: 'M192 272Q210 253 236 276L241 310 252 327 228 345 193 301Z',
+    palm: 'M227 339L243 324 251 329 286 320C295 320 290 329 276 333Q269 339 288 347L308 345Q315 349 296 363L283 367H264L230 353Z',
     legs: 'M254 362L303 360 387 351 401 353L503 679H156L191 450Z',
     shirt:
       'M200 141H269V28H440V229L428 241 443 268 455 280 444 302 421 306 394 272 388 302 383 358 312 370 258 361 255 252 239 279 230 292 211 303 190 288Z',
@@ -25,6 +30,11 @@ function footballPlayer(sprite) {
     ball: 'M239 281Q263 273 289 291Q313 310 310 347L251 350 240 312Z',
   }
   const { clips, layer } = spriteLayers('igor', parts)
+  const jersey = `
+      <path d="M259 278Q295 280 309 317L314 362 257 361Z" fill="#133b80"/>
+      <path d="M258 347Q290 358 315 355L315 363 257 361Z" fill="#11234b"/>
+      <path d="M259 290q20 13 34 15l-18-9m-17 32q26 16 48 15l-32-11" fill="#0c2450"/>
+      <path d="M261 307l28 12-15 1 32 15" fill="#285398"/>`
   return `<svg viewBox="0 0 682.667 682.667" aria-hidden="true">
     <defs>
       <image id="igorArt" width="682.667" height="682.667" href="${sprite}"/>
@@ -34,10 +44,7 @@ function footballPlayer(sprite) {
     ${layer('legs')}
     <g class="i-body">
       ${layer('shirt')}
-      <path d="M259 278Q295 280 309 317L314 362 257 361Z" fill="#133b80"/>
-      <path d="M258 347Q290 358 315 355L315 363 257 361Z" fill="#11234b"/>
-      <path d="M259 290q20 13 34 15l-18-9m-17 32q26 16 48 15l-32-11" fill="#0c2450"/>
-      <path d="M261 307l28 12-15 1 32 15" fill="#285398"/>
+      ${jersey}
       <g class="i-block">${layer('block')}</g>
       <g class="i-salute"><g class="i-throw">
         <g class="i-ball">${layer('ball')}</g>
@@ -45,17 +52,32 @@ function footballPlayer(sprite) {
       </g></g>
     </g>
     <path class="i-wall" fill="#b9eaff" d="M537 143Q711 303 539 478Q638 300 537 143Z"/>
-  </svg>
-  <span class="pass" aria-hidden="true">
-    <svg viewBox="0 0 100 64">
+    <g class="qb-pose">
+      <g class="qb-torso">
+        ${layer('chest')}
+        ${jersey}
+        <g class="qb-lead">${layer('block')}</g>
+        <ellipse cx="244" cy="214" rx="22" ry="24" fill="#232128" stroke="#181923" stroke-width="2"/>
+        <g class="qb-upper">${layer('upper')}</g>
+        ${layer('shoulder')}
+        <g class="qb-elbow"><circle r="19" fill="#27242a"/></g>
+        <g class="qb-forearm">${layer('sleeve')}</g>
+        <g class="qb-glove">
+          <circle cx="240" cy="339" r="12" fill="#292527"/>
+          <g class="qb-ball">${layer('ball')}</g>
+          ${layer('palm')}
+        </g>
+      </g>
+      <g class="qb-flight" opacity="0">
       <defs><radialGradient id="ballLeather" cx=".35" cy=".2" r=".8">
         <stop stop-color="#f8b081"/><stop offset=".62" stop-color="#a04829"/><stop offset="1" stop-color="#632313"/>
       </radialGradient></defs>
       <path d="M2 32Q50-27 98 32Q50 91 2 32Z" fill="url(#ballLeather)" stroke="#341818" stroke-width="4"/>
-      <path d="M6 32Q50 9 94 32" stroke="#542018" stroke-width="2"/>
-      <path d="M34 22Q50 17 66 22M38 17v9m8-11v10m8-10v10m8-8v9" stroke="#fff4cc" stroke-width="3"/>
-    </svg>
-  </span>`
+      <path class="qb-seam" fill="none" d="M6 32Q50 9 94 32" stroke="#542018" stroke-width="2"/>
+      <path class="qb-laces" fill="none" d="M34 32H66M38 27v10m8-10v10m8-10v10m8-10v10" stroke="#fff4cc" stroke-width="3"/>
+      </g>
+    </g>
+  </svg>`
 }
 
 // The original 2048px drawing is shared by all joints. Coordinates are at 1:3 scale.

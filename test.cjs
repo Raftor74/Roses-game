@@ -200,14 +200,17 @@ for (const [, file] of page.matchAll(/(?:src|href)="([^"#]+)"/g)) {
 // index.html, not from assets/css/ where journey.css lives.
 const portraits = []
 context.document = {
-  querySelector: (selector) => selector === '#portraits' ? { append: button => portraits.push(button) } : {},
+  querySelector: (selector) =>
+    selector === '#portraits' ? { append: (button) => portraits.push(button) } : {},
   createElement: () => ({ style: { setProperty() {} } }),
   addEventListener() {},
 }
 vm.runInContext(read('assets/js/game.js'), context)
 assert.equal(portraits.length, catalog.length)
 for (const [index, hero] of catalog.entries()) {
-  const sources = [...portraits[index].innerHTML.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(m => m[1])
+  const sources = [...portraits[index].innerHTML.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(
+    (m) => m[1]
+  )
   assert.deepEqual(sources, [hero.portrait, hero.startingArtifact.icon])
   for (const url of sources) checkResource(url)
   checkResource(hero.sprite)
@@ -222,3 +225,54 @@ function checkFolder(folder) {
 }
 checkFolder('assets')
 console.log('Resource checks passed')
+
+// Advance the pass without real timers, including a card played during the throw.
+let nextFrame
+const passContext = vm.createContext({
+  performance: { now: () => 0 },
+  requestAnimationFrame: (callback) => {
+    nextFrame = callback
+    return 1
+  },
+  cancelAnimationFrame: () => {
+    nextFrame = null
+  },
+})
+vm.runInContext(read('assets/js/pass.js'), passContext)
+const avatar = vm.runInContext("footballPlayer('battle.png')", context)
+const joints = new Map()
+const svg = {
+  isConnected: true,
+  getBoundingClientRect: () => ({ width: 300, left: 70, top: 125 }),
+  querySelector(selector) {
+    assert(avatar.includes('class="' + selector.slice(1) + '"'))
+    const joint = {
+      setAttribute(name, value) {
+        this[name] = value
+      },
+    }
+    joints.set(selector, joint)
+    return joint
+  },
+}
+const fighter = { querySelector: () => svg, classList: { add() {}, remove() {} } }
+const enemy = { getBoundingClientRect: () => ({ width: 305, height: 280, left: 720, top: 145 }) }
+let hits = 0
+passContext.quarterbackPass(fighter, enemy, () => hits++)
+nextFrame(300)
+assert.equal(joints.get('.qb-ball').opacity, 1)
+nextFrame(500)
+assert.equal(joints.get('.qb-ball').opacity, 0)
+assert.equal(joints.get('.qb-flight').opacity, 1)
+assert.equal(hits, 0)
+nextFrame(810)
+assert.equal(hits, 1)
+nextFrame(950)
+assert.equal(hits, 1)
+assert.equal(nextFrame, null)
+passContext.quarterbackPass(fighter, enemy, () => hits++)
+nextFrame(180)
+fighter.stopPass()
+assert.equal(hits, 2)
+assert.equal(nextFrame, null)
+console.log('Pass animation checks passed')

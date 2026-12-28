@@ -48,6 +48,7 @@
 - `assets/js/battle.js` — правила боя, эффекты карт и награды.
 - `assets/js/game.js` — экраны и управление.
 - `assets/js/actors.js` и `assets/css/actors.css` — фигурки и анимации.
+- `assets/js/pass.js` — замах Игоря, выпуск мяча и траектория паса.
 - `assets/css/style.css` и `assets/css/journey.css` — интерфейс.
 - `assets/cards.png` и `assets/rewards.png` — иллюстрации базовых карт и наград в порядке строк таблиц.
 

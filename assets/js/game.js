@@ -258,6 +258,7 @@ function popup(target, text, color) {
 function result() {
   run.complete(game)
   const salute = game.hp > 0
+  const pass = $('#fighter').dataset.motion === 'pass'
   if (salute) $('#fighter').classList.add('victory')
   setTimeout(
     () => {
@@ -272,7 +273,7 @@ function result() {
         choose
       )
     },
-    salute ? 1150 : 550
+    salute ? (pass ? 1450 : 1150) : 550
   )
 }
 
@@ -285,9 +286,16 @@ function impact(target) {
 
 function motion(selector, name) {
   const actor = $(selector)
+  actor.stopPass?.()
   actor.dataset.motion = ''
   void actor.offsetWidth
   actor.dataset.motion = name
+}
+
+function showHit(damage, defeated) {
+  motion('#plant', defeated ? 'fallen' : 'hurt')
+  impact('enemy')
+  popup('enemy', '−' + damage, '#ffb396')
 }
 
 function play(i) {
@@ -295,11 +303,18 @@ function play(i) {
   const played = game.play(i)
   if (!played) return
   if (played.boosted) motion('#battleArtifact', 'boost')
-  motion('#fighter', cardMotion(run.hero.animation, cards[played.id]))
-  if (game.enemy < enemy) {
-    motion('#plant', game.enemy ? 'hurt' : 'fallen')
-    impact('enemy')
-    popup('enemy', '−' + (enemy - game.enemy), '#ffb396')
+  const action = cardMotion(run.hero.animation, cards[played.id])
+  motion('#fighter', action)
+  const damage = enemy - game.enemy
+  const defeated = !game.enemy
+  if (
+    action === 'pass' &&
+    typeof requestAnimationFrame === 'function' &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    quarterbackPass($('#fighter'), $('#plant'), () => showHit(damage, defeated))
+  } else if (damage) {
+    showHit(damage, defeated)
   }
   const gains = []
   if (game.block > block) gains.push('+' + (game.block - block) + ' блок')
@@ -310,6 +325,7 @@ function play(i) {
 }
 $('#end').onclick = () => {
   if (game.busy || game.over) return
+  $('#fighter').stopPass?.()
   motion('#plant', 'bite')
   game.busy = true
   render()

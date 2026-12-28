@@ -1,0 +1,124 @@
+// Quarterback motion in the source illustration's 682.667-unit coordinate system.
+// Time, elbow x/y, forearm direction, wrist rotation, torso lean, lead arm.
+const passKeys = [
+  [0, 217, 287, 66, 0, 0, 0],
+  [110, 211, 281, 11, -25, -2, -15],
+  [205, 182, 232, -61, -77, -4, -26],
+  [295, 182, 180, -99, -103, -5, -12],
+  [350, 235, 137, -122, -114, -1, -8],
+  [395, 298, 135, -88, -81, 4, -12],
+  [445, 332, 134, -38, -55, 7, -25],
+  [505, 341, 209, 11, 14, 7, -43],
+  [590, 316, 258, 49, 46, 6, -55],
+  [720, 245, 285, 51, 16, 2, -20],
+  [840, 217, 287, 66, 0, 0, 0],
+]
+const releaseMs = 445
+const contactMs = 795
+const passDuration = 915
+const rad = Math.PI / 180
+
+function passPose(time) {
+  const end = passKeys.findIndex((key) => key[0] >= time)
+  const b = passKeys[end < 0 ? passKeys.length - 1 : end]
+  const a = passKeys[end > 0 ? end - 1 : 0]
+  const t = end > 0 ? (time - a[0]) / (b[0] - a[0]) : 1
+  const [, x, y, angle, wrist, lean, lead] = b.map((v, i) => a[i] + (v - a[i]) * t)
+  const wx = x + 57 * Math.cos(angle * rad)
+  const wy = y + 57 * Math.sin(angle * rad)
+  // Rotate the upper arm around the shoulder. Foreshortening follows elbow depth.
+  const dx = x - 244,
+    dy = y - 214
+  const direction = Math.atan2(dy, dx) / rad
+  const upper = `translate(244 214) rotate(${direction}) scale(${
+    Math.hypot(dx, dy) / 78
+  } 1) rotate(-110.3) translate(-244 -214)`
+  const forearm = `translate(${x} ${y}) rotate(${angle - 66}) translate(-217 -287)`
+  const glove = `translate(${wx} ${wy}) rotate(${wrist}) translate(-240 -339)`
+  return {
+    upper,
+    forearm,
+    glove,
+    elbow: `translate(${x} ${y})`,
+    torso: `rotate(${lean} 322 359)`,
+    lead: `rotate(${lead} 435 288)`,
+    ball: time < releaseMs ? 1 : Math.max(0, (time - 840) / (passDuration - 840)),
+  }
+}
+
+function passFlight(t, targetX, targetY) {
+  // The hand opens above the shoulder. The ball follows a parabola, nose along the tangent.
+  const dx = targetX - 416,
+    dy = targetY - 66
+  const rise = 55
+  const angle = Math.atan2(dy - 4 * rise * (1 - 2 * t), dx) / rad
+  return {
+    x: 416 + dx * t,
+    y: 66 + dy * t - 4 * rise * t * (1 - t),
+    angle,
+    spin: 2 * Math.PI * 4.5 * t,
+  }
+}
+
+function quarterbackPass(fighter, enemy, onHit) {
+  const svg = fighter.querySelector('svg')
+  const fieldBox = svg.getBoundingClientRect()
+  const plant = enemy.getBoundingClientRect()
+  const scale = 682.667 / fieldBox.width
+  const targetX = (plant.left + plant.width * 0.37 - fieldBox.left) * scale
+  const targetY = (plant.top + plant.height * 0.4 - fieldBox.top) * scale
+  const nodes = {}
+  for (const name of [
+    'upper',
+    'elbow',
+    'forearm',
+    'glove',
+    'torso',
+    'lead',
+    'ball',
+    'flight',
+    'laces',
+    'seam',
+  ]) {
+    nodes[name] = svg.querySelector('.qb-' + name)
+  }
+  const start = performance.now()
+  let frameId
+  // A new card can interrupt the animation. Resolve its pending hit exactly once.
+  function hit() {
+    onHit?.()
+    onHit = null
+  }
+  function stop() {
+    cancelAnimationFrame(frameId)
+    fighter.classList.remove('passing')
+    fighter.stopPass = null
+    if (svg.isConnected) hit()
+  }
+  function frame(now) {
+    const time = Math.max(0, now - start)
+    if (time >= passDuration || !svg.isConnected) return stop()
+    const pose = passPose(time)
+    for (const name of ['upper', 'elbow', 'forearm', 'glove', 'torso', 'lead']) {
+      nodes[name].setAttribute('transform', pose[name])
+    }
+    nodes.ball.setAttribute('opacity', pose.ball)
+    if (time >= contactMs) hit()
+    const flying = time >= releaseMs && time < contactMs
+    nodes.flight.setAttribute('opacity', flying ? 1 : 0)
+    if (flying) {
+      const p = passFlight((time - releaseMs) / (contactMs - releaseMs), targetX, targetY)
+      nodes.flight.setAttribute(
+        'transform',
+        `translate(${p.x} ${p.y}) rotate(${p.angle}) translate(-50 -32)`
+      )
+      nodes.laces.setAttribute('transform', `translate(0 ${24 * Math.sin(p.spin)})`)
+      nodes.laces.setAttribute('opacity', Math.max(0, Math.cos(p.spin)))
+      nodes.seam.setAttribute('d', `M5 32 Q50 ${32 + 49 * Math.sin(p.spin)} 95 32`)
+    }
+    frameId = requestAnimationFrame(frame)
+  }
+  fighter.stopPass = stop
+  fighter.classList.add('passing')
+  frame(start)
+}

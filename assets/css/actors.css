@@ -353,90 +353,26 @@
 .i-salute {
   transform-origin: 217px 287px;
 }
-.i-wall,
-.pass {
-  opacity: 0;
-}
 .i-wall {
+  opacity: 0;
   stroke: #edfaff;
   stroke-width: 6px;
 }
-.pass {
-  position: absolute;
-  left: 35%;
-  top: 32%;
-  width: 15%;
-  aspect-ratio: 100/64;
+.qb-pose,
+.passing .i-body {
+  display: none;
 }
-[data-motion='pass'] .pass {
-  animation: flight 0.64s linear;
+.passing .qb-pose {
+  display: inline;
 }
-[data-motion='pass'] .i-body {
-  animation: lean 0.64s ease;
+#fighter.passing {
+  z-index: 1;
 }
-[data-motion='pass'] .i-throw {
-  animation: toss 0.64s ease;
+#fighter[data-motion='pass'].victory .i-salute {
+  animation-delay: 0.93s;
 }
-[data-motion='pass'] .i-ball {
-  animation: release 0.64s linear;
-}
-[data-motion='pass'] .i-block {
-  animation: brace 0.64s ease;
-}
-@keyframes toss {
-  12% {
-    transform: rotate(12deg);
-  }
-  30% {
-    transform: rotate(-50deg);
-  }
-  44% {
-    transform: rotate(-75deg);
-  }
-}
-@keyframes release {
-  0%,
-  29%,
-  95%,
-  100% {
-    opacity: 1;
-  }
-  30%,
-  86% {
-    opacity: 0;
-  }
-}
-@keyframes flight {
-  0%,
-  29% {
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(-22deg);
-  }
-  42% {
-    transform: translate(14cqw, -7cqw) rotate(-8deg);
-  }
-  54% {
-    transform: translate(28cqw, -9cqw) rotate(5deg);
-  }
-  66% {
-    transform: translate(42cqw, -7cqw) rotate(17deg);
-  }
-  77% {
-    opacity: 1;
-    transform: translate(55cqw, -1cqw) rotate(30deg);
-  }
-  79%,
-  100% {
-    opacity: 0;
-    transform: translate(56cqw, 0) rotate(33deg);
-  }
-}
-#fighter[data-motion='pass'] ~ #plant:is([data-motion='hurt'], [data-motion='fallen']),
-#fighter[data-motion='pass'] ~ .impact.enemy {
-  animation-delay: 0.45s;
+#fighter[data-motion='pass'].victory .i-block {
+  animation: cheer 0.43s 0.93s ease forwards;
 }
 #fighter[data-motion='rush'] {
   animation: dash 0.6s ease-in-out;
