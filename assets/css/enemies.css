@@ -1,0 +1,596 @@
+/* An intention describes the next action. The shield at the health bar is already active. */
+#intent {
+  top: auto;
+  bottom: 80%;
+  gap: 0;
+  white-space: nowrap;
+  font-size: clamp(13px, 1.18vw, 21px);
+  font-weight: bold;
+  padding: 0.48em 0.85em;
+  background: linear-gradient(120deg, #512220, #27181a);
+  border-color: var(--edge);
+  --edge: #ffac82;
+}
+#intent[hidden] {
+  display: none;
+}
+#intent[data-main='block'] {
+  --edge: #94e5ff;
+  background: linear-gradient(120deg, #16435b, #0d2533);
+}
+#intent[data-main='heal'] {
+  --edge: #b6ef86;
+  background: linear-gradient(120deg, #214b3a, #10271a);
+}
+#intent::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  border: 5px solid transparent;
+  border-top-color: var(--edge);
+}
+#intent > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36em;
+}
+#intent > span + span {
+  margin-left: 0.65em;
+  padding-left: 0.65em;
+  border-left: 1px solid #fff4d64d;
+}
+#intent svg,
+#intent b {
+  color: var(--ink);
+}
+#intent b {
+  font-size: 1.06em;
+}
+.move-attack {
+  --ink: #ff9975;
+}
+.move-block {
+  --ink: #a7ebff;
+}
+.move-heal {
+  --ink: #beff92;
+}
+#intent:enabled:is(:hover, :focus-visible) {
+  box-shadow: 0 0 14px var(--edge);
+  filter: brightness(1.15);
+}
+#intent.attacking {
+  animation: commit 0.46s ease-in;
+}
+@keyframes commit {
+  55% {
+    transform: translateX(-50%) scale(1.1);
+    box-shadow: 0 0 14px var(--edge);
+  }
+}
+#foeArmor:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18em;
+  position: absolute;
+  bottom: -0.22em;
+  left: calc(100% - 0.62em);
+  padding: 0.22em 0.45em;
+  font: bold clamp(12px, 1vw, 17px) Arial, sans-serif;
+  color: #b7f4ff;
+  border: 1px solid #94e5ff;
+  border-radius: 22px;
+  background: linear-gradient(#1b5872, #0a2335);
+  box-shadow: 0 2px 6px #0009;
+  z-index: 1;
+}
+.foeDetails {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  margin-bottom: 1em;
+  text-align: left;
+}
+.foeDetails img {
+  width: 39%;
+  filter: drop-shadow(0 3px 4px #0008);
+}
+.forecast {
+  display: grid;
+  gap: 0.65em;
+  margin-top: 0.6em;
+  text-align: left;
+}
+.forecast > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.forecast svg {
+  flex: none;
+  color: var(--gold);
+}
+.field .popup {
+  font-size: clamp(16px, 2.1vw, 32px);
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 2px 3px #000, 0 0 5px #000, 0 0 12px #100803;
+}
+
+/* Joints share the coordinates of the original painting. */
+#plant {
+  aspect-ratio: 1;
+  height: min(47%, 30cqw);
+  --reach: calc(-58cqw + 50%);
+  --stride: 0.74s;
+  --beat: 1.8s;
+}
+#plant.elite {
+  height: min(49%, 32cqw);
+}
+#plant.boss {
+  height: min(51%, 34cqw);
+}
+#plant::before {
+  left: 16%;
+  width: 68%;
+  bottom: -1%;
+  height: 7%;
+}
+#plant svg {
+  filter: drop-shadow(0 0 1px #160e0a) drop-shadow(0 3px 4px #210f0abf);
+}
+#plant .ward {
+  translate: -5% 0;
+}
+:is(.is-honey, .is-moon) .beast {
+  animation: hoverPlant 1.55s ease-in-out infinite alternate;
+}
+.is-honey {
+  --beat: 0.14s;
+}
+#plant.is-prince {
+  --reach: calc(-58cqw + 72%);
+}
+.is-dew .beast-head {
+  --tilt: 4deg;
+}
+.idle {
+  transform-origin: inherit;
+}
+.beast-head > .idle {
+  animation: scan 2.1s ease-in-out infinite alternate;
+}
+.beast-jaw > .idle {
+  animation: snarl 1.5s ease-in-out infinite alternate;
+}
+.beast-claw > .idle,
+.beast-hand > .idle {
+  animation: prowl 1.7s ease-in-out infinite alternate;
+}
+.beast-wing > .idle {
+  animation: flap var(--beat, 1.8s) ease-in-out infinite alternate;
+}
+.beast-tail > .idle,
+.beast-cape > .idle {
+  animation: sweep 2.3s ease-in-out infinite alternate;
+}
+.beast-shield > .idle {
+  animation: scan 1.7s ease-in-out infinite alternate-reverse;
+}
+@keyframes hoverPlant {
+  from { transform: translateY(-2%); }
+  to { transform: translateY(-8%); }
+}
+@keyframes scan {
+  from { transform: rotate(-1.5deg); }
+  to { transform: rotate(var(--tilt, 2deg)); }
+}
+@keyframes snarl {
+  from { transform: rotate(1deg); }
+  to { transform: rotate(5deg); }
+}
+@keyframes prowl {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(3deg); }
+}
+@keyframes flap {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(8deg); }
+}
+@keyframes sweep {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(4deg); }
+}
+
+#plant[data-motion='reap'] {
+  animation: reap var(--stride) ease-in-out;
+}
+#plant[data-motion='ram'] {
+  animation: ram var(--stride) ease-in-out;
+}
+#plant[data-motion='leap'] {
+  animation: leap var(--stride) ease-in-out;
+}
+#plant[data-motion='dive'] {
+  animation: dive var(--stride) ease-in-out;
+}
+#plant[data-motion='spit'] .beast-head {
+  animation: spit var(--stride) ease;
+}
+#plant:is([data-motion='reap'], [data-motion='ram'], [data-motion='leap'], [data-motion='dive']) .beast-head {
+  animation: snap var(--stride) ease-in-out;
+}
+#plant:is([data-motion='reap'], [data-motion='ram'], [data-motion='leap'], [data-motion='dive']) .beast-jaw {
+  animation: clampJaw var(--stride) ease;
+}
+#plant:is([data-motion='reap'], [data-motion='dive'], [data-motion='leap']) .beast-claw {
+  animation: rake var(--stride) ease-out;
+}
+#plant[data-motion='ram'] .beast-claw {
+  animation: stomp var(--stride) ease-in-out;
+}
+#plant.is-prince[data-motion='reap'] .beast-claw {
+  animation: thrust var(--stride) ease-in-out;
+}
+#plant.is-prince[data-motion='reap'] .beast-cape {
+  animation: billow var(--stride) ease-in-out;
+}
+#plant.shielded .beast-shield {
+  transform: translate(-75px, -20px) rotate(9deg);
+}
+.beast-shield {
+  transition: transform 0.25s;
+}
+#plant[data-motion='spit'] .beast-jaw {
+  animation: castJaw var(--stride) ease;
+}
+#plant[data-motion='guard'] .beast-head {
+  animation: bracePetals 0.65s ease;
+}
+#plant[data-motion='hurt'] .beast-head {
+  animation: flinch 0.4s ease;
+}
+#plant[data-motion='fallen'] .beast-head {
+  animation: wilt 0.55s ease-in forwards;
+}
+#plant[data-motion='fallen'] .beast-tail {
+  animation: droop 0.55s ease-in forwards;
+}
+@keyframes reap {
+  20% { translate: 6% 3%; }
+  52% { translate: var(--reach) -4%; }
+  63% { translate: var(--reach) 2%; }
+  82% { translate: calc(var(--reach) * 0.35) -6%; }
+}
+@keyframes ram {
+  18%, 28% { translate: 9% 1%; }
+  56%, 65% { translate: var(--reach) 0; }
+  78% { translate: calc(var(--reach) * 0.7) -2%; }
+}
+@keyframes leap {
+  18% { translate: 5% 4%; }
+  40% { translate: calc(var(--reach) * 0.46) -22%; }
+  60%, 64% { translate: var(--reach) 0; }
+  80% { translate: calc(var(--reach) * 0.6) -12%; }
+}
+@keyframes dive {
+  19% { translate: 4% -10%; }
+  55%, 62% { translate: var(--reach) 2%; }
+  78% { translate: calc(var(--reach) * 0.73) -13%; }
+}
+@keyframes snap {
+  18% { transform: rotate(6deg); }
+  46% { transform: rotate(1deg); }
+  62% { transform: rotate(-6deg); }
+}
+@keyframes clampJaw {
+  32% { transform: rotate(-8deg); }
+  60%, 70% { transform: rotate(15deg); }
+}
+@keyframes rake {
+  29% { transform: rotate(30deg); }
+  57% { transform: rotate(11deg); }
+  66% { transform: rotate(-14deg); }
+}
+@keyframes stomp {
+  28%, 72% { transform: rotate(13deg); }
+  52% { transform: rotate(-14deg); }
+}
+@keyframes spit {
+  12% { transform: rotate(6deg); }
+  26%, 43% { transform: rotate(-7deg); }
+}
+@keyframes castJaw {
+  13% { transform: rotate(-6deg); }
+  34%, 48% { transform: rotate(12deg); }
+}
+@keyframes thrust {
+  25% { transform: rotate(28deg); }
+  52%, 64% { transform: rotate(48deg); }
+  82% { transform: rotate(25deg); }
+}
+@keyframes billow {
+  50% { transform: rotate(-12deg); }
+  83% { transform: rotate(4deg); }
+}
+@keyframes bracePetals {
+  38%, 66% { transform: rotate(-9deg); }
+}
+@keyframes flinch {
+  36% { transform: rotate(8deg); }
+}
+@keyframes wilt {
+  to { transform: rotate(-27deg); }
+}
+@keyframes droop {
+  to { transform: rotate(26deg); }
+}
+.ward {
+  opacity: 0;
+  transform-origin: 50px 240px;
+  filter: drop-shadow(0 0 6px #31d9ff);
+}
+.shielded .ward {
+  opacity: 1;
+  animation: raiseWard 0.38s ease-out;
+}
+@keyframes raiseWard {
+  from { opacity: 0; transform: scaleY(0.1); }
+  72% { transform: scaleY(1.12); }
+}
+#plant .aura[data-motion='bloom'] {
+  animation: bloom 0.72s ease-out;
+}
+@keyframes bloom {
+  36% { filter: drop-shadow(0 0 18px #83ff64) brightness(1.4); }
+}
+.blossom {
+  position: absolute;
+  inset: 0;
+  color: #ccffa1;
+}
+.blossom i {
+  position: absolute;
+  bottom: 8%;
+  width: 5%;
+  aspect-ratio: 0.6;
+  background: linear-gradient(45deg, #51dd4e, #f8ffe1);
+  border-radius: 100% 0;
+  box-shadow: 0 0 7px 3px #92ff62;
+  opacity: 0;
+  animation: driftUp 0.7s ease-out;
+}
+.blossom i:nth-child(3n) {
+  border-radius: 0;
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+}
+@keyframes driftUp {
+  25%, 62% { opacity: 1; }
+  40% { transform: translate(-120%, -400%) rotate(35deg); }
+  to { transform: translate(60%, -1000%) rotate(-20deg); }
+}
+#plant:is([data-motion='leap'], [data-motion='dive'], [data-motion='reap'])::after {
+  content: '';
+  position: absolute;
+  left: -12%;
+  top: 13%;
+  width: 68%;
+  height: 70%;
+  border-radius: 50%;
+  border-left: clamp(4px, 0.7cqw, 12px) solid #fffbd4;
+  filter: drop-shadow(0 0 6px var(--accent));
+  opacity: 0;
+  animation: hook var(--stride) ease-in-out;
+}
+@keyframes hook {
+  45% { opacity: 0; transform: rotate(65deg); }
+  58%, 63% { opacity: 1; }
+  78% { opacity: 0; transform: rotate(-90deg); }
+}
+.seed {
+  position: absolute;
+  width: clamp(15px, 2cqw, 40px);
+  aspect-ratio: 1;
+  margin: -1cqw;
+  pointer-events: none;
+  border-radius: 80% 30%;
+  background: radial-gradient(circle, #fffacd 14%, currentColor 60%);
+  box-shadow: 0 0 6px #fff, 0 0 18px 5px currentColor;
+}
+.seed::after {
+  content: '';
+  position: absolute;
+  top: 24%;
+  left: 75%;
+  width: 340%;
+  height: 60%;
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(90deg, currentColor, transparent);
+}
+.seed.fire {
+  width: clamp(25px, 3.8cqw, 65px);
+  background: radial-gradient(circle, #fffed1 18%, #ffad2e 46%, currentColor 65%);
+  box-shadow: 0 0 12px 4px #ffae26, 0 0 26px 8px currentColor;
+}
+.seed.fire::after {
+  width: 530%;
+  height: 84%;
+  top: 12%;
+  background: linear-gradient(90deg, #ffe552, #ff4820 35%, transparent);
+  clip-path: polygon(0 0, 74% 3%, 31% 29%, 100% 52%, 38% 65%, 81% 100%, 0 96%);
+}
+
+@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
+  #plant {
+    --reach: calc(-56cqw + 50%);
+    height: min(39%, 37cqw);
+  }
+  #plant.elite {
+    height: min(40%, 39cqw);
+  }
+  #plant.boss {
+    height: min(41%, 40cqw);
+  }
+  #intent {
+    bottom: calc(26% + min(42%, 40cqw));
+    font-size: clamp(12px, 2.6cqw, 16px);
+    padding: 0.38em 0.65em;
+  }
+  #monster {
+    font-size: clamp(12px, 3.65cqw, 16px);
+    white-space: nowrap;
+  }
+  #foeArmor:not(:empty) {
+    left: auto;
+    right: calc(100% - 0.62em);
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #intent {
+    font-size: 11px;
+    padding: 0.3em 0.65em;
+  }
+  #foeArmor:not(:empty) {
+    font-size: 10px;
+  }
+  #monster {
+    white-space: nowrap;
+    font-size: clamp(11px, 1.7cqw, 14px);
+  }
+}
+@media (max-width: 720px), (max-height: 480px) {
+  #intent > span:not(:only-child) > span {
+    display: none;
+  }
+}
+
+/* Only the current page needs its full-resolution painting. */
+dialog.bestiary {
+  width: min(94vw, 494px);
+  padding: clamp(14px, 3dvh, 30px);
+  border-color: var(--gold);
+  background: linear-gradient(160deg, #193e38, #071f22 53%, #0c302e);
+  box-shadow: inset 0 0 0 5px #071d20, inset 0 0 0 6px #be985b88, 0 12px 40px #0008;
+}
+.bestiary h2 {
+  margin-bottom: 0.3em;
+  font-size: clamp(22px, 3.8dvh, 32px);
+}
+.specimenView {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  justify-items: center;
+  background: radial-gradient(ellipse closest-side, #97c36b4d 15%, transparent);
+}
+.specimenView button {
+  width: clamp(32px, 5dvh, 44px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--rim);
+  color: var(--gold);
+  background: #051f21bd;
+}
+.specimenView button:hover {
+  background: #2e5751;
+  color: white;
+}
+#prevEnemy svg {
+  transform: rotate(180deg);
+}
+#specimen {
+  width: min(100%, 36dvh, 324px);
+  aspect-ratio: 1;
+  margin-block: 0.5em 0.9em;
+}
+#specimen svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 5px 5px #0008);
+}
+#entry {
+  min-height: 12.6em;
+}
+#entry .lootType {
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+  align-items: center;
+}
+#entry .lootType::before,
+#entry .lootType::after {
+  content: '';
+  width: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+#entry .lootType::after {
+  transform: rotate(180deg);
+}
+#entry h3 {
+  margin: 0.2em 0;
+  font: bold clamp(21px, 3.4dvh, 29px) Georgia, serif;
+}
+.habitat {
+  font-size: 0.9em;
+  color: #c4decd;
+}
+#entry p {
+  margin: 0.7em auto 0.42em;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+#entry strong {
+  color: #c0f6a4;
+  font-size: 0.9em;
+}
+.bestiary form {
+  margin-top: 0.7em;
+}
+.bestiary form button {
+  padding: 0.55em 1.5em;
+}
+@media (max-height: 640px) {
+  .bestiary #info {
+    font-size: 13px;
+  }
+}
+@media (max-width: 430px) {
+  #entry {
+    min-height: 13.6em;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  dialog.bestiary {
+    width: min(94vw, 740px);
+    padding: 12px 18px 16px;
+  }
+  .bestiary #info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 1em;
+  }
+  #specimen {
+    width: min(100%, 47dvh);
+    margin-block: 0.5em;
+  }
+  #entry {
+    min-height: 0;
+    line-height: 1.25;
+  }
+  #entry p {
+    line-height: 1.3;
+    margin-block: 0.4em;
+  }
+  .bestiary form {
+    margin-top: 0.25em;
+  }
+  .bestiary form button {
+    padding-block: 0.28em;
+  }
+}

@@ -111,13 +111,22 @@
   filter: brightness(1.25);
   translate: 0 -2px;
 }
-#collection {
+#collection,
+#bestiary {
   gap: 0.6em;
   padding-inline: 1em;
   font-size: clamp(14px, 1.05vw, 18px);
 }
 #collection b {
   color: #fff6db;
+}
+@media (max-width: 1330px) {
+  #bestiary span {
+    display: none;
+  }
+  #bestiary {
+    padding-inline: 0;
+  }
 }
 
 /* The SVG and all button centers share the same 100 × 100 coordinate system. */
@@ -471,6 +480,7 @@
 @media (max-width: 360px) {
   #map {
     --slot: 10vw;
+    --tool: 32px;
   }
   .satchel > span {
     font-size: 4vw;

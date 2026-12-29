@@ -48,21 +48,22 @@ function begin(i) {
   $('#round').textContent = site.place + ' · ' + run.path.length + '/' + STAGES
   $('#fighter').className = 'actor hero is-' + hero.animation
   $('#fighter').innerHTML = heroArt(hero)
-  $('#plant').innerHTML = plantArt(site.plant, site.kind)
-  $('#plant').style.setProperty('--hue', site.hue + 'deg')
-  $('#plant').classList.toggle('boss', site.kind === 'boss')
-  $('#plant').classList.toggle('elite', site.kind === 'elite')
+  $('#plant').className = 'actor enemy ' + site.kind + ' is-' + site.skin
+  $('#plant').innerHTML = enemyArt(site)
+  $('#plant').style.setProperty('--accent', enemyModels[site.skin].color)
+  $('#intent').dataset.label = ''
   screen('main')
   render()
 }
 $('#guide').onclick = showGuide
+$('#bestiary').onclick = openBestiary
 $('#back').onclick = () => (run.path.length ? restart() : choose())
 function restart() {
   show('Сменить героя?', 'Весь маршрут начнётся заново.', 'Сменить героя', choose, true)
 }
 
 function show(title, html, label = 'Понятно', action = null, cancel = false) {
-  modal.classList.remove('reward', 'treasure', 'deckView')
+  modal.classList.remove('reward', 'treasure', 'deckView', 'bestiary')
   $('#accept').hidden = false
   $('dialog h2').textContent = title
   $('#info').innerHTML = html
@@ -79,9 +80,10 @@ $('#rules').onclick = () =>
     'Как играть',
     `
 <p>Доберитесь до оранжереи и победите Алого зева. После боя здоровье не восстанавливается. Лечитесь картами в бою до ${run.hero.maxHp} HP.</p>
-<p>Число над цветком показывает силу ближайшей атаки. Блок поглощает урон до конца хода. Цена карты указана рядом с молнией. Можно играть бесплатные карты без энергии.</p>
+<p>Над врагом виден его следующий ход. Он может атаковать, ставить блок, лечиться и сочетать действия. Нажмите на намерение, чтобы узнать тактику и урон с учётом вашей защиты.</p>
+<p>Щит рядом со здоровьем показывает действующий блок. Он поглощает урон до конца хода соперника. Цена карты указана рядом с молнией. Бесплатные карты можно играть без энергии.</p>
 <p>За победу выберите карту, за мини-босса вы также получите артефакт. Нажмите на артефакт, чтобы увидеть его бонус. Значения на картах уже учитывают все усиления.</p>
-<p>Завершите ход, чтобы враг атаковал. Вся рука уйдёт в сброс. Вы получите ${HAND_SIZE} карт и ${ENERGY_PER_TURN} энергии. Когда колода опустеет, сброс перемешается.</p>
+<p>Завершите ход, чтобы враг выполнил намеченные действия. Вся рука уйдёт в сброс. Вы получите ${HAND_SIZE} карт и ${ENERGY_PER_TURN} энергии. Когда колода опустеет, сброс перемешается.</p>
 <p>Клавиши 1–5 играют карты слева направо. Пробел завершает ход.</p>`
   )
 $('#restartGame').onclick = restart
@@ -186,7 +188,7 @@ function render() {
   bar('#life', game.hp, run.hero.maxHp)
   bar('#foe', game.enemy, game.site.hp)
   $('#armor').innerHTML = game.block ? icon('shield') + game.block : ''
-  $('#damage').textContent = game.attack
+  renderEnemy()
   $('#power').textContent = game.energy
   $('#energyMax').textContent = '/' + game.maxEnergy
   $('#deck b').textContent = game.deck.length
@@ -251,18 +253,20 @@ function motion(selector, name) {
   const actor = $(selector)
   actor.stopPass?.()
   actor.dataset.motion = ''
-  void actor.offsetWidth
+  actor.getBoundingClientRect() // Restart the animation on both HTML and SVG elements.
   actor.dataset.motion = name
 }
 
-function showHit(damage, defeated) {
-  motion('#plant', defeated ? 'fallen' : 'hurt')
-  impact('enemy')
-  popup('enemy', '−' + damage, '#ffb396')
+function showHit(damage, defeated, absorbed) {
+  motion('#plant', defeated ? 'fallen' : damage ? 'hurt' : 'guard')
+  if (damage) impact('enemy')
+  const shield = absorbed ? 'Блок −' + absorbed : ''
+  const wound = damage ? '−' + damage + (absorbed ? ' HP' : '') : ''
+  popup('enemy', [shield, wound].filter(Boolean).join(' · '), damage ? '#ffb396' : '#a9efff')
 }
 
 function play(i) {
-  const { hp, enemy, block } = game
+  const { hp, enemy, block, enemyBlock } = game
   const played = game.play(i)
   if (!played) return
   for (const item of played.boosts) motion('#battleArtifacts-' + game.artifacts.indexOf(item), 'boost')
@@ -270,14 +274,15 @@ function play(i) {
   motion('#fighter', action)
   const damage = enemy - game.enemy
   const defeated = !game.enemy
+  const absorbed = enemyBlock - game.enemyBlock
   if (
     action === 'pass' &&
     typeof requestAnimationFrame === 'function' &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
   ) {
-    quarterbackPass($('#fighter'), $('#plant'), () => showHit(damage, defeated))
-  } else if (damage) {
-    showHit(damage, defeated)
+    quarterbackPass($('#fighter'), $('#plant'), () => showHit(damage, defeated, absorbed))
+  } else if (damage || absorbed) {
+    showHit(damage, defeated, absorbed)
   }
   const gains = []
   if (game.block > block) gains.push('+' + (game.block - block) + ' блок')
@@ -286,24 +291,8 @@ function play(i) {
   render()
   if (game.over) result()
 }
-$('#end').onclick = () => {
-  if (game.busy || game.over) return
-  $('#fighter').stopPass?.()
-  motion('#plant', 'bite')
-  game.busy = true
-  render()
-  $('#intent').classList.add('attacking')
-  setTimeout(() => {
-    const before = game.hp
-    game.nextTurn()
-    if (game.hp < before) impact('hero')
-    motion('#fighter', !game.hp ? 'fallen' : before === game.hp ? 'guard' : 'hurt')
-    $('#intent').classList.remove('attacking')
-    popup('hero', before === game.hp ? 'Блок!' : '−' + (before - game.hp), '#ffdfb8')
-    render()
-    if (game.over) result()
-  }, 650)
-}
+$('#intent').onclick = inspectEnemy
+$('#end').onclick = enemyTurn
 document.addEventListener('keydown', (e) => {
   if (!game || modal.open || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return
   if (e.code === 'Space' && !e.target.closest('button')) {

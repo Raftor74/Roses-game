@@ -40,7 +40,7 @@ function generateRoute() {
       for (const room of rooms) {
         if (room.kind === 'secret') continue
         room.hp += stage * 5
-        room.hits = room.hits.map((hit) => hit + stage)
+        room.power += stage
       }
     }
     // Keep room for the name plates even in a four-column row on a phone.

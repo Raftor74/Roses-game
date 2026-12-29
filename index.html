@@ -8,14 +8,18 @@
     <link rel="stylesheet" href="assets/css/journey.css" />
     <link rel="stylesheet" href="assets/css/map.css" />
     <link rel="stylesheet" href="assets/css/actors.css" />
+    <link rel="stylesheet" href="assets/css/enemies.css" />
     <script defer src="assets/js/characters.js"></script>
     <script defer src="assets/js/content.js"></script>
+    <script defer src="assets/js/tactics.js"></script>
     <script defer src="assets/js/battle.js"></script>
     <script defer src="assets/js/journey.js"></script>
     <script defer src="assets/js/actors.js"></script>
+    <script defer src="assets/js/enemies.js"></script>
     <script defer src="assets/js/pass.js"></script>
     <script defer src="assets/js/artifacts.js"></script>
     <script defer src="assets/js/map.js"></script>
+    <script defer src="assets/js/enemy-ui.js"></script>
     <script defer src="assets/js/game.js"></script>
   </head>
   <body>
@@ -43,6 +47,10 @@
       <symbol id="pile" viewBox="0 0 24 24">
         <rect x="7" y="2" width="14" height="18" rx="2" />
         <path d="M3 6v14q0 3 3 3h11M14 7l3 4-3 4-3-4Z" />
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15" />
+        <path d="M5 8q2 0 4 1m-4 3q2 0 4 1m6-4 1 4 3-5" stroke-width="1.5" />
       </symbol>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7" /></symbol>
       <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3.5" /></symbol>
@@ -103,6 +111,9 @@
         </div>
         <div class="mapTools">
           <button id="collection"></button>
+          <button id="bestiary" title="Бестиарий" aria-label="Бестиарий" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#book" /></svg><span>Бестиарий</span>
+          </button>
           <button id="guide" title="Как пройти карту" aria-label="Как пройти карту">
             <svg aria-hidden="true"><use href="#help" /></svg>
           </button>
@@ -139,15 +150,14 @@
         <div class="actor hero" id="fighter"></div>
         <div class="actor enemy" id="plant"></div>
 
-        <div id="intent">
-          <svg><use href="#sword" /></svg> Атака <b id="damage"></b>
-        </div>
+        <button id="intent" aria-live="polite" aria-haspopup="dialog"></button>
         <div class="unit hero">
           <span id="who"></span> <span id="armor"></span>
           <div class="bar" id="life"></div>
         </div>
         <div class="unit enemy">
           <span id="monster"></span>
+          <span id="foeArmor" role="img"></span>
           <div class="bar" id="foe"></div>
         </div>
       </section>

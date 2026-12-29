@@ -49,7 +49,7 @@ function roomButton(site, reachable) {
   node.style.setProperty('--y', y + '%')
   node.disabled = !open
   const caption = current ? 'Вы здесь' : visited ? 'Пройдено' : type.reward
-  node.title = `${place} · ${type.label} · ${caption}`
+  node.title = [place, type.label, site.name, caption].filter(Boolean).join(' · ')
   node.setAttribute('aria-label', node.title)
   if (current) node.setAttribute('aria-current', 'step')
   const art = current ? `<img alt="" src="${run.hero.portrait}">` : icon('room-' + kind)
@@ -106,6 +106,6 @@ function showGuide() {
     `Выберите светящийся значок. Золотая тропа ведёт к доступным локациям.
      <div class="guideList">${entries.join('')}</div>
      Здоровье между боями не восстанавливается. Лечитесь с помощью карт.
-     Нажмите на артефакт, чтобы увидеть его бонус.`
+     Нажмите на артефакт, чтобы увидеть его бонус. В бестиарии можно изучить тактику врагов.`
   )
 }

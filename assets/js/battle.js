@@ -29,6 +29,10 @@ class Battle {
     this.hp = hp
     this.enemy = site.hp
     this.turn = 1
+    this.enemyBlock = 0
+    this.pressure = 0
+    this.healsLeft = site.heal ? (site.kind === 'elite' ? 2 : 1) : 0
+    this.intent = planEnemyMove(this)
     this.energy = this.maxEnergy
     this.block = totalBonus(artifacts.filter((item) => item.type === 'armor'))
     this.hand = deck.slice(0, HAND_SIZE)
@@ -44,7 +48,7 @@ class Battle {
     this.busy = false
   }
   get attack() {
-    return this.site.hits[(this.turn - 1) % this.site.hits.length]
+    return this.intent.attack
   }
   get maxEnergy() {
     if (this.turn > 1) return ENERGY_PER_TURN
@@ -78,9 +82,13 @@ class Battle {
   }
   apply(kind, amount) {
     switch (kinds[kind].type) {
-      case 'attack':
-        this.enemy = Math.max(0, this.enemy - amount)
+      case 'attack': {
+        const absorbed = Math.min(amount, this.enemyBlock)
+        this.pressure += amount
+        this.enemyBlock -= absorbed
+        this.enemy = Math.max(0, this.enemy - (amount - absorbed))
         break
+      }
       case 'defense':
         this.block += amount
         break
@@ -91,11 +99,21 @@ class Battle {
   }
   nextTurn() {
     if (this.over) return
-    this.hp = Math.max(0, this.hp - Math.max(0, this.attack - this.block))
+    const { attack, block, heal } = this.intent
+    const damage = Math.min(this.hp, Math.max(0, attack - this.block))
+    const restored = Math.min(Math.max(0, this.site.hp - this.enemy), heal)
+    this.hp -= damage
+    this.enemy += restored
+    if (restored) this.healsLeft--
+    // A guard only protects the next hand, including secondary hits from cards.
     this.block = 0
+    this.enemyBlock = block
     this.busy = false
-    if (this.over) return
+    const outcome = { damage, block, restored }
+    if (this.over) return outcome
     this.turn++
+    this.intent = planEnemyMove(this, attack > 0 && !damage)
+    this.pressure = 0
     this.energy = this.maxEnergy
     this.discard.push(...this.hand)
     this.hand = []
@@ -103,5 +121,6 @@ class Battle {
       if (!this.deck.length) this.deck = shuffle(this.discard.splice(0))
       this.hand.push(this.deck.pop())
     }
+    return outcome
   }
 }

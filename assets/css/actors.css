@@ -25,35 +25,6 @@
   stroke: none;
   filter: drop-shadow(0 3px 1px #35130d44);
 }
-#plant svg {
-  filter: hue-rotate(var(--hue)) drop-shadow(0 3px 1px #35130d44);
-}
-#plant.boss {
-  height: min(55%, 33vw);
-}
-#plant.elite {
-  height: min(52%, 31vw);
-  filter: drop-shadow(0 0 9px #ff964ec9);
-}
-.stalk {
-  transform-origin: 138px 215px;
-  animation: sway 1.6s ease-in-out infinite alternate;
-}
-.head {
-  transform-origin: 114px 102px;
-  animation: nod 1.7s ease-in-out infinite alternate;
-}
-.jaw {
-  transform-origin: 131px 96px;
-  animation: chomp 1.3s ease-in-out infinite alternate;
-}
-[data-motion='bite'] {
-  animation: lunge 0.72s ease;
-  --dx: -19vw;
-}
-[data-motion='bite'] .jaw {
-  animation: bite 0.72s ease;
-}
 [data-motion='hurt'] {
   animation: hurt 0.4s ease;
 }
@@ -65,41 +36,6 @@
 }
 [data-motion='fallen'] {
   animation: fallen 0.55s ease forwards;
-}
-@keyframes sway {
-  from {
-    transform: rotate(-3deg);
-  }
-  to {
-    transform: rotate(3deg);
-  }
-}
-@keyframes nod {
-  from {
-    transform: rotate(-4deg);
-  }
-  to {
-    transform: rotate(4deg);
-  }
-}
-@keyframes chomp {
-  to {
-    transform: rotate(12deg);
-  }
-}
-@keyframes bite {
-  38% {
-    transform: rotate(-18deg);
-  }
-  68% {
-    transform: rotate(26deg);
-  }
-}
-@keyframes lunge {
-  55%,
-  68% {
-    transform: translate(calc(-50% + var(--dx, 17vw)), -6%);
-  }
 }
 @keyframes hurt {
   30%,
@@ -133,12 +69,6 @@
   .actor {
     bottom: 24%;
     height: min(43%, 35vw);
-  }
-  #plant.boss {
-    height: min(47%, 37vw);
-  }
-  #plant.elite {
-    height: min(45%, 36vw);
   }
 }
 .impact {

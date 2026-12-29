@@ -13,9 +13,11 @@ const context = vm.createContext({ Math: math })
 for (const filename of [
   'assets/js/characters.js',
   'assets/js/content.js',
+  'assets/js/tactics.js',
   'assets/js/battle.js',
   'assets/js/journey.js',
   'assets/js/actors.js',
+  'assets/js/enemies.js',
 ]) {
   vm.runInContext(fs.readFileSync(__dirname + '/' + filename, 'utf8'), context, { filename })
 }
@@ -264,6 +266,106 @@ for (const [hero, definition] of catalog.entries()) {
 }
 console.log('Reward cards passed')
 
+// An enemy chooses before the hand is dealt and never revises a visible plan.
+const roster = vm.runInContext(
+  `[...districts.map(site => ({...site, kind: 'fight'})),
+    ...elites.map(site => ({...site, kind: 'elite'})), finalBoss]`,
+  context
+)
+const versus = (skin, hp = 32) => new Battle([], roster.find(site => site.skin === skin), hp)
+const bramble = versus('briar')
+const opening = bramble.intent
+assert(opening.attack && opening.block && !opening.heal)
+bramble.play(0)
+bramble.play(0)
+assert.equal(bramble.intent, opening)
+assert.equal(bramble.enemy, bramble.site.hp - 8)
+bramble.nextTurn()
+assert.equal(bramble.hp, 32)
+assert.equal(bramble.enemyBlock, opening.block)
+bramble.hand = [3, 8, 0]
+bramble.play(0) // Needles cost zero. A fully absorbed hit must still consume armor.
+assert.equal(bramble.enemyBlock, opening.block - 4)
+assert.equal(bramble.enemy, bramble.site.hp - 8)
+bramble.play(0) // The secondary hit on Frost also goes through the shield.
+assert.equal(bramble.enemyBlock, 0)
+assert.equal(bramble.enemy, bramble.site.hp - 8 - (9 - opening.block))
+assert.equal(bramble.block, 7)
+bramble.play(0)
+bramble.nextTurn()
+assert.equal(bramble.intent.attack, 0)
+assert(bramble.intent.block > opening.block)
+const safe = bramble.hp
+bramble.nextTurn()
+assert.equal(bramble.hp, safe)
+assert(bramble.enemyBlock > 0)
+bramble.nextTurn()
+assert.equal(bramble.enemyBlock, 0)
+
+const cautious = versus('moon')
+const parrying = versus('moon')
+const attacking = versus('moon')
+for (const fight of [cautious, parrying, attacking]) {
+  fight.apply(0, fight === attacking ? 16 : 8)
+  if (fight === parrying) fight.apply(1, fight.attack)
+  fight.nextTurn()
+}
+assert(parrying.attack > cautious.attack)
+assert(attacking.intent.block && attacking.attack < cautious.attack)
+assert.equal(versus('rose', 9).attack, 10)
+
+const dew = versus('dew')
+dew.apply(0, 17)
+dew.nextTurn()
+assert(dew.attack && dew.intent.heal)
+const heal = dew.intent.heal
+const injured = dew.enemy
+dew.nextTurn()
+assert.equal(dew.enemy, injured + heal)
+assert.equal(dew.healsLeft, 0)
+assert.equal(versus('dew').healsLeft, 1)
+dew.apply(0, 23)
+dew.nextTurn()
+assert(!dew.intent.heal)
+const dying = versus('willow')
+dying.apply(0, dying.enemy - 1)
+dying.nextTurn()
+assert(dying.intent.heal && dying.intent.block && !dying.attack)
+dying.play(dying.hand.indexOf(0))
+assert.equal(dying.nextTurn(), undefined)
+assert.equal(dying.enemy, 0)
+assert.equal(dying.healsLeft, 1)
+
+for (const site of roster) {
+  const duel = new Battle([], site, 1000)
+  const uses = duel.healsLeft
+  let healed = 0
+  for (let turn = 0; turn < 12; turn++) {
+    const intent = duel.intent
+    assert(intent.attack || intent.block || intent.heal)
+    if (intent.heal) {
+      assert.equal(intent.heal, site.heal)
+      assert(duel.healsLeft > 0)
+      assert(duel.enemy + intent.heal <= site.hp)
+    }
+    if (turn === 0) duel.apply(0, Math.ceil(site.hp / 2))
+    const before = duel.hp
+    const outcome = duel.nextTurn()
+    assert.equal(before - duel.hp, intent.attack)
+    assert.equal(duel.enemyBlock, intent.block)
+    assert.equal(outcome.restored, intent.heal)
+    if (intent.heal) {
+      healed++
+      assert(!duel.intent.heal)
+    }
+    if (intent.block) assert(!duel.intent.block)
+    assert(duel.enemy <= site.hp)
+    assert(duel.healsLeft >= 0)
+  }
+  assert.equal(healed, uses)
+}
+console.log('Enemy tactics and shield checks passed')
+
 // Check paths resolved by the browser and the generated catalog.
 const path = require('node:path')
 const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8')
@@ -318,7 +420,7 @@ context.document = {
   createElement: (tag) => testElement(undefined, tag),
   addEventListener() {},
 }
-for (const name of ['artifacts', 'map', 'game']) {
+for (const name of ['artifacts', 'map', 'enemy-ui', 'game']) {
   vm.runInContext(read(`assets/js/${name}.js`), context, { filename: name + '.js' })
 }
 const portraits = querySelector('#portraits').children
@@ -351,6 +453,20 @@ console.log('Map controls passed')
 // The collection and both battle piles use the same illustrations as the hand.
 const dialog = querySelector('dialog')
 const info = querySelector('#info')
+querySelector('#bestiary').onclick()
+assert(dialog.open && dialog.classList.contains('bestiary'))
+for (const site of roster) {
+  assert(querySelector('#entry').innerHTML.includes(site.name))
+  assert(querySelector('#specimen').innerHTML.includes(context.enemySprite(site)))
+  querySelector('#nextEnemy').onclick()
+}
+assert(querySelector('#entry').innerHTML.includes(roster[0].name))
+querySelector('#prevEnemy').onclick()
+assert(querySelector('#entry').innerHTML.includes(roster.at(-1).name))
+assert.equal(mapRun.path.length, 0)
+dialog.close()
+console.log('Bestiary checks passed')
+
 mapRun.deck.push(3, rareIds[0])
 const beforePreview = [...mapRun.deck]
 querySelector('#collection').onclick()
@@ -389,6 +505,21 @@ assert.equal(info.children.length, 1)
 assert(info.children[0].title.includes(cards[pileFight.discard[0]].name))
 dialog.close()
 console.log('Deck previews passed')
+
+assert.equal(new Set(roster.map((site) => site.skin)).size, roster.length)
+for (const site of roster) {
+  const source = context.enemySprite(site)
+  checkResource(source)
+  const sprite = fs.readFileSync(path.join(__dirname, source))
+  assert.equal(sprite.readUInt32BE(16), sprite.readUInt32BE(20))
+  assert.equal(sprite[25], 6, 'Expected RGBA enemy art for ' + site.name)
+  const model = context.enemyArt(site)
+  assert(model.includes('href="' + source + '"'))
+  assert(model.includes('class="beast-head"'))
+  for (const [, ref] of model.matchAll(/(?:href="#|url\(#)([^")]+)/g)) {
+    assert(model.includes('id="' + ref + '"'), ref)
+  }
+}
 
 function checkFolder(folder) {
   for (const entry of fs.readdirSync(path.join(__dirname, folder), { withFileTypes: true })) {
