@@ -6,12 +6,16 @@
     <title>Шипы и лепестки</title>
     <link rel="stylesheet" href="assets/css/style.css" />
     <link rel="stylesheet" href="assets/css/journey.css" />
+    <link rel="stylesheet" href="assets/css/map.css" />
     <link rel="stylesheet" href="assets/css/actors.css" />
     <script defer src="assets/js/characters.js"></script>
     <script defer src="assets/js/content.js"></script>
     <script defer src="assets/js/battle.js"></script>
+    <script defer src="assets/js/journey.js"></script>
     <script defer src="assets/js/actors.js"></script>
     <script defer src="assets/js/pass.js"></script>
+    <script defer src="assets/js/artifacts.js"></script>
+    <script defer src="assets/js/map.js"></script>
     <script defer src="assets/js/game.js"></script>
   </head>
   <body>
@@ -31,12 +35,58 @@
         <path d="m8 13 11-11h3v3L11 16M5 11l8 8M9 15l-6 6M2 19l3 3" />
       </symbol>
       <symbol id="shield" viewBox="0 0 24 24"><path d="M3 6 12 2l9 4q0 12-9 16Q3 18 3 6Z" /></symbol>
+      <symbol id="heart" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M12 22C9 19 1 14 1 8a6 6 0 0 1 11-3.3A6 6 0 0 1 23 8c0 6-8 11-11 14Z" />
+        <path d="M4.5 8A3 3 0 0 1 7 5" fill="none" stroke="#fff4d6" stroke-width="1.5" />
+      </symbol>
       <symbol id="heal" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z" /></symbol>
       <symbol id="pile" viewBox="0 0 24 24">
         <rect x="7" y="2" width="14" height="18" rx="2" />
         <path d="M3 6v14q0 3 3 3h11M14 7l3 4-3 4-3-4Z" />
       </symbol>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7" /></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3.5" /></symbol>
+      <symbol id="room-fight" viewBox="0 0 56 56">
+        <g id="blade" stroke="#092e32" stroke-width="2.2">
+          <path fill="#fffce1" d="M36 42 7 14 5 4l10 3 28 28Z" />
+          <path fill="#78dfcf" stroke="none" d="m8 8 31 30-3 3L8 14Z" />
+          <path fill="#bc6731" d="m36 40 4-4 10 10-4 4Z" />
+          <path fill="#ffda82" d="M29 43q3-11 14-14l3 4q-9 4-13 13Z" />
+          <circle fill="#ffdb70" cx="48" cy="48" r="4" />
+        </g>
+        <use href="#blade" transform="translate(56 0) scale(-1 1)" />
+      </symbol>
+      <symbol id="room-elite" viewBox="0 0 56 56">
+        <g stroke="#3b1424" stroke-width="2.2" fill="#ff915a">
+          <path d="M20 24Q3 25 4 5q6 10 19 8m13 11Q53 25 52 5q-6 10-19 8" />
+          <path fill="#ffdfaa" d="M10 27a18 18 0 1 1 36 0l-2 4 2 7-8 3-2 8H20l-2-8-8-3 2-7Z" />
+          <path fill="#ff995f" stroke="none" d="M28 10q24 12 7 31l-1 7h1l2-8 8-3-2-6 2-5Q44 11 28 10" />
+          <path fill="#42152b" d="M15 25q-2 14 10 6Zm26 0q2 14-10 6ZM28 35l-2 4h4Z" />
+          <path d="M25 45v4m6-4v4" />
+          <path fill="#f35c40" stroke="none" d="m28 12 4 6-4 6-4-6Z" />
+        </g>
+      </symbol>
+      <symbol id="room-secret" viewBox="0 0 56 56">
+        <g stroke="#301638" stroke-width="2">
+          <path fill="#c289ec" d="M6 30v-6q0-9 8-9h28q8 0 8 9v6Z" />
+          <path fill="#834cb3" d="M7 29h42v18H7Z" />
+          <path fill="#ffd477" d="M5 26h46v6H5zm2 6h6v11h30V32h6v16H7ZM13 26V15h5v11zm25 0V15h5v11Z" />
+          <path fill="#fff5aa" d="M22 26h12v10l-6 4-6-4Z" />
+          <path fill="#553572" stroke="none" d="M28 28a2.5 2.5 0 0 0-1.6 4.5L26 35h4l-.4-2.5A2.5 2.5 0 0 0 28 28" />
+          <path fill="#fff7c0" stroke="none" d="m28 0 2.5 7 7.5 2-7.5 2L28 18l-2.5-7L18 9l7.5-2ZM9 5l1.5 4L15 10l-4.5 1L9 15l-1.5-4L3 10l4.5-1Zm37-3 1.5 4L52 7l-4.5 1L46 12l-1.5-4L40 7l4.5-1Z" />
+        </g>
+      </symbol>
+      <symbol id="room-boss" viewBox="0 0 56 56">
+        <g stroke="#4b2020" stroke-width="2.2" fill="#ffda74">
+          <path d="m6 16 13 9L28 7l9 18 13-9-6 23H12Z" />
+          <path fill="#dc772c" stroke="none" d="m11 24 9 10 8-16 8 16 9-10-3 13H14Z" />
+          <path d="M10 38h36v7H10Z" />
+          <path fill="#f8494d" d="m28 21 6 8-6 8-6-8Z" />
+          <path stroke="#fffacc" d="m26 29 2-3M15 41h13" />
+          <circle cx="6" cy="16" r="3.5" /><circle cx="50" cy="16" r="3.5" />
+          <circle fill="#fff8b6" cx="28" cy="7" r="4" />
+        </g>
+      </symbol>
     </svg>
     <section id="choose" class="screen">
       <div class="eyebrow">✦　Розенвальд　✦</div>
@@ -44,22 +94,38 @@
       <p>Выберите своего героя</p>
       <div id="portraits"></div>
     </section>
-    <section id="map" class="screen" hidden>
-      <div class="eyebrow">
-        <span id="status"></span> <button class="relic" id="mapArtifact"></button>
+    <section id="map" aria-labelledby="city" hidden>
+      <div class="mapTop">
+        <div id="status"></div>
+        <div class="mapTitle">
+          <h2 id="city">Розенвальд</h2>
+          <div id="step" aria-live="polite"></div>
+        </div>
+        <div class="mapTools">
+          <button id="collection"></button>
+          <button id="guide" title="Как пройти карту" aria-label="Как пройти карту">
+            <svg aria-hidden="true"><use href="#help" /></svg>
+          </button>
+          <button id="back" title="Сменить героя" aria-label="Сменить героя">
+            <svg aria-hidden="true"><use href="#restart" /></svg>
+          </button>
+        </div>
       </div>
-      <h2>Розенвальд</h2>
-      <p id="step"></p>
-      <div id="paths"></div>
-      <button id="collection"></button>
-      <button id="back">Сменить героя</button>
+      <div id="paths" role="group" aria-label="Выберите следующую локацию"></div>
+      <div class="mapBottom">
+        <div class="satchel">
+          <span>Артефакты</span>
+          <div id="mapArtifacts" class="artifacts" role="group" aria-label="Артефакты героя"></div>
+        </div>
+        <div id="legend"></div>
+      </div>
     </section>
     <main hidden>
       <section class="field" aria-label="Поле боя">
         <header>
-          <button class="relic" id="battleArtifact"></button>
+          <div id="battleArtifacts" class="artifacts" role="group" aria-label="Артефакты героя"></div>
           <div class="place">
-            <svg><use href="#pin" /></svg> Розенвальд <i></i> <span id="round"></span>
+            <span id="rank"></span><i></i><span id="round"></span>
           </div>
           <nav>
             <button id="rules" aria-label="Как играть" title="Как играть">
@@ -105,8 +171,8 @@
         </button>
       </section>
     </main>
-    <dialog>
-      <h2></h2>
+    <dialog aria-labelledby="dialogTitle">
+      <h2 id="dialogTitle"></h2>
       <div id="info"></div>
       <form method="dialog">
         <button id="cancel">Назад</button><button id="accept">Продолжить</button>

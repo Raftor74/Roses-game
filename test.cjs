@@ -14,11 +14,15 @@ for (const filename of [
   'assets/js/characters.js',
   'assets/js/content.js',
   'assets/js/battle.js',
+  'assets/js/journey.js',
   'assets/js/actors.js',
 ]) {
   vm.runInContext(fs.readFileSync(__dirname + '/' + filename, 'utf8'), context, { filename })
 }
-const { Battle, Journey, cards } = vm.runInContext('({Battle, Journey, cards})', context)
+const { Battle, Journey, cards, STAGES, treasures, rareIds } = vm.runInContext(
+  '({ Battle, Journey, cards, STAGES, treasures, rareIds })',
+  context
+)
 
 let b = new Battle()
 b.play(2)
@@ -75,88 +79,169 @@ assert.equal(b.canPlay(0), false)
 b.nextTurn()
 assert.equal(b.turn, 2)
 console.log('Battle checks passed')
+const layouts = new Set()
+for (let i = 0; i < 250; i++) {
+  const { available, sites } = new Journey(0)
+  assert.equal(available.length, 3)
+  assert.equal(new Set(sites.map((site) => site.place)).size, sites.length)
+  assert.equal(sites.filter((site) => site.kind === 'secret').length, 2)
+  assert.equal(sites.filter((site) => site.kind === 'boss').length, 1)
+  const reachable = new Set(available)
+  for (const site of sites) {
+    assert(reachable.has(site.id))
+    assert.equal(site.next.length === 0, site.kind === 'boss')
+    assert(site.stage >= STAGES - 2 || site.next.length >= 2)
+    assert.equal(site.next.length, new Set(site.next).size)
+    assert(site.x > 0 && site.x < 100 && site.y > 0 && site.y < 100)
+    for (const id of site.next) {
+      assert.equal(sites[id].stage, site.stage + 1)
+      assert(site.kind !== 'secret' || sites[id].kind !== 'secret')
+      reachable.add(id)
+    }
+  }
+  assert.equal(sites.at(-1).stage, STAGES - 1)
+  layouts.add(sites.map((room) => room.kind + room.next.join(',')).join('|'))
+}
+assert(layouts.size > 100)
+console.log('Route generation passed')
+
+const found = new Set()
 for (const [hero, definition] of catalog.entries()) {
   const trial = new Journey(hero)
-  assert.equal(trial.enter(5), undefined)
-  const first = trial.enter(0)
+  assert.equal(trial.hp, definition.maxHp)
+  assert.equal(trial.enter(trial.sites.length - 1), undefined)
+  const first = trial.enter(trial.available[0])
+  assert.equal(first.hp, definition.maxHp)
+  assert.equal(first.canPlay(2), false)
   first.play(0)
   first.play(0)
   first.play(1)
   const bonus = (type) =>
     definition.startingArtifact.type === type ? definition.startingArtifact.bonus : 0
-  assert.equal(first.enemy, Math.max(0, 42 - 2 * (8 + bonus('attack'))))
-  assert.equal(first.block, first.enemy === 0 && 8 + bonus('attack') >= 42 ? 0 : 7 + bonus('defense'))
+  assert.equal(first.enemy, Math.max(0, first.site.hp - 2 * (8 + bonus('attack'))))
+  assert.equal(first.block, 8 + bonus('attack') >= first.site.hp ? 0 : 7 + bonus('defense'))
   assert.equal(first.amount(2), 5 + bonus('heal'))
   assert.equal(first.maxHp, definition.maxHp)
+  first.hp--
+  first.apply(2, first.amount(2))
+  assert.equal(first.hp, definition.maxHp)
   assert(vm.runInContext(`heroArt(heroes[${hero}])`, context).includes(definition.sprite))
-  for (const path of [
-    [0, 2, 5],
-    [0, 3, 5],
-    [1, 3, 5],
-    [1, 4, 5],
-  ]) {
-    let won = 0
-    for (let i = 0; i < 500; i++) {
-      const trip = new Journey(hero)
-      for (const index of path) {
-        const fight = trip.enter(index)
-        assert.equal(fight.hp, trip.hp)
-        assert.equal(fight.hand.length + fight.deck.length, trip.deck.length)
-        if (index > 1) assert(fight.hand.includes(trip.deck.at(-1)))
-        assert.equal(trip.enter(index), undefined)
-        while (!fight.over && fight.turn < 20) {
-          while (!fight.over) {
-            const card = fight.hand
-              .map((_, j) => j)
-              .filter((j) => fight.canPlay(j))
-              .sort((a, b) => cards[fight.hand[a]].kind - cards[fight.hand[b]].kind)[0]
-            if (card === undefined) break
-            fight.play(card)
-          }
-          fight.nextTurn()
+
+  let won = 0
+  for (let i = 0; i < 1000; i++) {
+    const trip = new Journey(hero)
+    while (trip.available.length) {
+      const index = trip.available[Math.floor(math.random() * trip.available.length)]
+      const site = trip.sites[index]
+      const before = trip.hp
+      const deckSize = trip.deck.length
+      const items = trip.artifacts.length
+      const fight = trip.enter(index)
+      assert.equal(trip.enter(index), undefined)
+      if (site.kind === 'secret') {
+        assert.equal(trip.active, null)
+        assert.equal(trip.hp, before)
+        assert.equal(trip.rewards.length, 0)
+        if (fight.artifact) {
+          assert.equal(trip.artifacts.at(-1), fight.artifact)
+          assert.equal(trip.deck.length, deckSize)
+          found.add(fight.artifact)
+        } else {
+          assert(rareIds.includes(fight.card))
+          assert.equal(cards[fight.card].cost, 3)
+          assert.equal(trip.deck.at(-1), fight.card)
+          assert.equal(trip.artifacts.length, items)
+          found.add(fight.card)
         }
-        assert(fight.over)
-        trip.complete(fight)
-        if (!fight.hp) break
-        if (index !== 5) {
-          assert.equal(trip.rewards.length, 3)
-          assert.equal(trip.enter(trip.available[0]), undefined)
-          const choice = trip.rewards[i % 3]
-          assert(!trip.deck.includes(choice))
-          assert(trip.takeReward(choice))
-          assert(!trip.takeReward(choice))
-          assert.equal(trip.deck.length, 10 + trip.path.length)
-        } else assert.equal(trip.rewards.length, 0)
-        assert.equal(trip.hp, Math.min(definition.maxHp, fight.hp + fight.site.heal))
+        continue
       }
-      assert.equal(trip.available.length, 0)
-      if (trip.hp) won++
+      assert.equal(fight.hp, before)
+      assert.equal(fight.hand.length + fight.deck.length, deckSize)
+      if (deckSize > 10) assert(fight.hand.includes(trip.deck.at(-1)))
+      assert.equal(trip.enter(site.next[0]), undefined)
+      while (!fight.over && fight.turn < 30) {
+        while (!fight.over) {
+          const card = fight.hand
+            .map((_, j) => j)
+            .filter((j) => fight.canPlay(j))
+            .sort((a, b) => cards[fight.hand[a]].kind - cards[fight.hand[b]].kind)[0]
+          if (card === undefined) break
+          fight.play(card)
+        }
+        fight.nextTurn()
+      }
+      assert(fight.over)
+      const reward = trip.complete(fight)
+      assert.equal(trip.hp, fight.hp)
+      assert.equal(trip.complete(fight), undefined)
+      if (!fight.hp || site.kind === 'boss') {
+        assert.equal(trip.artifacts.length, items)
+        assert.equal(trip.available.length, 0)
+        assert.equal(trip.rewards.length, 0)
+        break
+      }
+      if (site.kind === 'elite') {
+        assert.equal(trip.artifacts.at(-1), reward)
+        assert.equal(trip.artifacts.length, items + 1)
+      } else assert.equal(trip.artifacts.length, items)
+      assert.equal(trip.rewards.length, 3)
+      assert(trip.rewards.every((id, kind) => cards[id].kind === kind && !rareIds.includes(id)))
+      assert.equal(trip.enter(trip.available[0]), undefined)
+      assert(!trip.takeReward(rareIds[0]))
+      const choice = trip.rewards[i % 3]
+      assert(trip.takeReward(choice))
+      assert(!trip.takeReward(choice))
+      assert.equal(trip.deck.length, deckSize + 1)
     }
-    console.log(hero, path, won, '/ 500')
-    if (definition.maxHp >= 32) assert(won > 0)
+    assert.equal(new Set(trip.artifacts.map((item) => item.name)).size, trip.artifacts.length)
+    if (trip.hp) {
+      assert.equal(trip.path.length, STAGES)
+      assert.equal(trip.sites[trip.path.at(-1)].kind, 'boss')
+      won++
+    }
   }
+  console.log(definition.name, won, '/ 1000 journeys won')
+  if (definition.maxHp >= 32) assert(won > 0)
 }
+assert.equal(found.size, treasures.length + rareIds.length)
+
+// Check stacked effects, both opening bonuses and an independent fresh run.
+const boosted = new Battle([...treasures, { type: 'attack', bonus: 1 }])
+assert.equal(boosted.amount(0), 10)
+assert.equal(boosted.amount(1), 8)
+assert.equal(boosted.amount(2), 7)
+assert.equal(boosted.amount(4), 27)
+assert.equal(boosted.energy, 4)
+assert.equal(boosted.block, 6)
+boosted.hand = [rareIds[0]]
+boosted.play(0)
+assert.equal(boosted.enemy, boosted.site.hp - 37)
+assert.equal(boosted.block, 11)
+boosted.nextTurn()
+assert.equal(boosted.energy, 3)
+assert.equal(boosted.block, 0)
+assert.equal(new Journey(0).artifacts.length, 1)
 
 // Swapping the item must move the bonus independently of the character.
 for (const [hero, definition] of catalog.entries()) {
   const trip = new Journey(hero)
-  trip.artifact = { type: 'heal', bonus: 3 }
+  trip.artifacts = [{ type: 'heal', bonus: 3 }]
   const battle = trip.enter(0)
   assert.equal(battle.amount(0), 8)
   assert.equal(battle.amount(1), 7)
   assert.equal(battle.amount(2), 8)
   const none = new Journey(hero)
-  none.artifact = null
+  none.artifacts = []
   const basic = none.enter(0)
   assert.equal(basic.amount(0), 8)
   assert.equal(basic.amount(1), 7)
 }
 console.log('Artifact checks passed')
 for (const [hero, definition] of catalog.entries()) {
-  const item = new Journey(hero).artifact
+  const item = new Journey(hero).artifacts[0]
   for (let id = 3; id < cards.length; id++) {
     const c = cards[id]
-    const fight = new Battle(item)
+    const fight = new Battle([item])
     fight.hand = [id]
     fight.energy = c.cost - 1
     fight.maxHp = 1000
@@ -198,16 +283,48 @@ for (const [, file] of page.matchAll(/(?:src|href)="([^"#]+)"/g)) {
 }
 // Exercise the actual selection markup. Relative image URLs must resolve from
 // index.html, not from assets/css/ where journey.css lives.
-const portraits = []
+function testElement(id, tag) {
+  const classes = new Set()
+  return {
+    id,
+    tag,
+    children: [],
+    classList: {
+      add(name) { classes.add(name) },
+      remove(...names) { for (const name of names) classes.delete(name) },
+      contains(name) { return classes.has(name) },
+    },
+    style: { setProperty(name, value) { this[name] = value } },
+    get innerHTML() { return this.html },
+    set innerHTML(html) {
+      this.html = html
+      this.replaceChildren()
+    },
+    getAttribute(name) { return this[name] },
+    setAttribute(name, value) { this[name] = value },
+    append(child) { this.children.push(child) },
+    replaceChildren() { this.children = [] },
+    showModal() { this.open = true },
+    close() { this.open = false },
+  }
+}
+const elements = new Map()
+function querySelector(selector) {
+  if (!elements.has(selector)) elements.set(selector, testElement(selector.slice(1)))
+  return elements.get(selector)
+}
 context.document = {
-  querySelector: (selector) =>
-    selector === '#portraits' ? { append: (button) => portraits.push(button) } : {},
-  createElement: () => ({ style: { setProperty() {} } }),
+  querySelector,
+  createElement: (tag) => testElement(undefined, tag),
   addEventListener() {},
 }
-vm.runInContext(read('assets/js/game.js'), context)
+for (const name of ['artifacts', 'map', 'game']) {
+  vm.runInContext(read(`assets/js/${name}.js`), context, { filename: name + '.js' })
+}
+const portraits = querySelector('#portraits').children
 assert.equal(portraits.length, catalog.length)
 for (const [index, hero] of catalog.entries()) {
+  assert(portraits[index].innerHTML.includes(`${hero.maxHp} HP`))
   const sources = [...portraits[index].innerHTML.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(
     (m) => m[1]
   )
@@ -215,6 +332,64 @@ for (const [index, hero] of catalog.entries()) {
   for (const url of sources) checkResource(url)
   checkResource(hero.sprite)
 }
+portraits[0].onclick()
+const mapRun = vm.runInContext('run', context)
+const paths = querySelector('#paths')
+assert.equal(paths.children.length, mapRun.sites.length)
+assert.equal(paths.children.filter((button) => !button.disabled).length, 3)
+assert.equal(querySelector('#mapArtifacts').children.length, STAGES)
+for (const site of mapRun.sites) {
+  const node = paths.children[site.id]
+  assert.equal(node.disabled, !mapRun.available.includes(site.id))
+  assert(node['aria-label'].includes(site.place))
+  assert(node.innerHTML.includes(`href="#room-${site.kind}"`))
+  assert(page.includes(`id="room-${site.kind}"`))
+  if (site.next.length) assert(paths.innerHTML.includes(`data-from="${site.id}"`))
+}
+console.log('Map controls passed')
+
+// The collection and both battle piles use the same illustrations as the hand.
+const dialog = querySelector('dialog')
+const info = querySelector('#info')
+mapRun.deck.push(3, rareIds[0])
+const beforePreview = [...mapRun.deck]
+querySelector('#collection').onclick()
+assert(dialog.open && dialog.classList.contains('deckView'))
+assert.equal(querySelector('dialog h2').textContent, 'Ваша колода · ' + beforePreview.length)
+assert.deepEqual([...mapRun.deck], beforePreview)
+assert.deepEqual(
+  info.children.map((card) => card.children[0]?.textContent),
+  ['×5', '×3', '×2', undefined, undefined]
+)
+for (const [index, id] of [0, 1, 2, 3, rareIds[0]].entries()) {
+  const preview = info.children[index]
+  const handCard = context.cardButton(id, context.describeCard(id, mapRun.artifacts))
+  assert.equal(preview.tag, 'div')
+  assert.equal(preview.onclick, undefined)
+  assert(preview.innerHTML.startsWith(handCard.innerHTML))
+  assert(preview.innerHTML.includes('class="art"'))
+  assert.equal(preview.style['--x'], handCard.style['--x'])
+  assert.equal(preview.style['--y'], handCard.style['--y'])
+  assert.equal(preview.classList.contains('boosted'), handCard.classList.contains('boosted'))
+}
+assert(info.children[3].classList.contains('newCard'))
+assert(info.children[4].classList.contains('rareCard'))
+dialog.close()
+const pileFight = vm.runInContext('game = run.enter(run.available[0])', context)
+querySelector('#deck').onclick()
+assert.equal(info.children.length, new Set(pileFight.deck).size)
+dialog.close()
+querySelector('#discard').onclick()
+assert.equal(info.innerHTML, 'Пока пусто')
+assert(!dialog.classList.contains('deckView'))
+dialog.close()
+pileFight.play(0)
+querySelector('#discard').onclick()
+assert.equal(info.children.length, 1)
+assert(info.children[0].title.includes(cards[pileFight.discard[0]].name))
+dialog.close()
+console.log('Deck previews passed')
+
 function checkFolder(folder) {
   for (const entry of fs.readdirSync(path.join(__dirname, folder), { withFileTypes: true })) {
     const file = folder + '/' + entry.name

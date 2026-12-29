@@ -1,7 +1,6 @@
 const MAX_HP = 32
 const ENERGY_PER_TURN = 3
 const HAND_SIZE = 5
-const BATTLES_PER_RUN = 3
 
 const kinds = [
   { type: 'attack', effect: 'урона', icon: 'sword' },
@@ -27,71 +26,53 @@ const cards = [
 ]
 const starter = [0, 1, 2, 0, 1, 0, 0, 0, 1, 2]
 
-const districts = [
-  {
-    x: 29,
-    y: 83,
-    place: 'Розовый сад',
-    name: 'Кусачая роза',
-    hp: 42,
-    hits: [8, 10, 7],
-    heal: 4,
-    next: [2, 3],
-    hue: 0,
-  },
-  {
-    x: 71,
-    y: 83,
-    place: 'У пруда',
-    name: 'Росянка',
-    hp: 52,
-    hits: [6, 8, 12],
-    heal: 7,
-    next: [3, 4],
-    hue: 270,
-  },
-  {
-    x: 17,
-    y: 50,
-    place: 'Шиповая аллея',
-    name: 'Терновник',
-    hp: 58,
-    hits: [12, 8, 11],
-    heal: 7,
-    next: [5],
-    hue: 50,
-  },
-  {
-    x: 50,
-    y: 50,
-    place: 'Старый рынок',
-    name: 'Мухоловка',
-    hp: 66,
-    hits: [8, 10, 14],
-    heal: 10,
-    next: [5],
-    hue: 120,
-  },
-  {
-    x: 83,
-    y: 50,
-    place: 'Лунный сквер',
-    name: 'Ночная пасть',
-    hp: 56,
-    hits: [11, 13, 7],
-    heal: 6,
-    next: [5],
-    hue: 300,
-  },
-  {
-    x: 50,
-    y: 17,
-    place: 'Оранжерея',
-    name: 'Алый зев',
-    hp: 80,
-    hits: [10, 14, 9, 18],
-    heal: 0,
-    next: [],
-    hue: 0,
-  },
+const rareCards = [
+  card('Всполох', 0, 31, 3, { kind: 1, value: 5 }),
+  card('Тернии', 1, 16, 3, { kind: 0, value: 19 }),
+  card('Рассвет', 2, 14, 3, { kind: 0, value: 14 }),
 ]
+const rareIds = rareCards.map((_, i) => cards.length + i)
+cards.push(...rareCards)
+
+// The first two rows of treasures.png, in reading order.
+const treasures = [
+  { name: 'Алый шип', type: 'attack', bonus: 1 },
+  { name: 'Дубовый щит', type: 'defense', bonus: 1 },
+  { name: 'Лунная роса', type: 'heal', bonus: 2 },
+  { name: 'Солнечный янтарь', type: 'energy', bonus: 1 },
+  { name: 'Скарабей', type: 'armor', bonus: 6 },
+  { name: 'Хрустальная лилия', type: 'costly', bonus: 4 },
+].map((item, tile) => ({ ...item, tile }))
+
+const roomTypes = {
+  fight: { label: 'Бой', reward: 'Карта на выбор' },
+  elite: { label: 'Мини-босс', reward: 'Артефакт и карта на выбор' },
+  secret: { label: 'Секретная комната', reward: 'Без боя · Артефакт или карта за 3 энергии' },
+  boss: { label: 'Босс', reward: 'Финальный бой' },
+}
+
+function enemy(place, name, plant, hue, hp, hits) {
+  return { place, name, plant, hue, hp, hits }
+}
+// Base stats at the first stage. Later encounters get stronger.
+const districts = [
+  enemy('Розовый сад', 'Кусачая роза', 0, 0, 42, [7, 9, 6]),
+  enemy('У пруда', 'Росянка', 1, 270, 44, [6, 8, 10]),
+  enemy('Шиповая аллея', 'Терновник', 2, 50, 39, [8, 6, 9]),
+  enemy('Старый рынок', 'Мухоловка', 3, 120, 40, [7, 8, 9]),
+  enemy('Лунный сквер', 'Ночная пасть', 4, 300, 41, [7, 10, 6]),
+  enemy('Пасека', 'Медоедка', 1, 38, 38, [8, 7, 10]),
+  enemy('Тихий ручей', 'Водяной зев', 0, 185, 43, [6, 9, 8]),
+  enemy('Мельница', 'Хмелевой вьюн', 3, 90, 40, [7, 9, 7]),
+  enemy('Ивовая роща', 'Плакучая лоза', 2, 132, 41, [6, 10, 8]),
+  enemy('Маковый луг', 'Дикий мак', 4, 340, 39, [8, 8, 7]),
+]
+const elites = [
+  enemy('Чёрный бор', 'Лесной клык', 2, 105, 54, [10, 8, 12]),
+  enemy('Каменный мост', 'Страж моста', 3, 200, 56, [8, 11, 12]),
+  enemy('Башня роз', 'Князь шипов', 4, 320, 52, [9, 12, 9]),
+  enemy('Янтарный сад', 'Златоцвет', 1, 34, 55, [9, 10, 11]),
+  enemy('Старый форт', 'Багровая пасть', 0, 355, 53, [10, 9, 12]),
+]
+const hideouts = ['Тайник садовника', 'Потайной грот', 'Лунный погреб', 'Кладовая фей']
+const finalBoss = { ...enemy('Оранжерея', 'Алый зев', 5, 0, 80, [10, 14, 9, 18]), kind: 'boss' }

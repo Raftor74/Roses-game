@@ -29,12 +29,15 @@
   font: clamp(17px, 1.5vw, 25px) Georgia;
   text-shadow: 0 1px 5px #000, 0 1px 12px #000;
 }
+#choose {
+  padding-block: min(3vh, 32px);
+}
 #portraits {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: clamp(14px, 3vw, 54px);
-  max-width: 100%;
+  width: 100%;
 }
 .portrait {
   display: flex;
@@ -47,7 +50,7 @@
   background: linear-gradient(140deg, #214959, var(--color));
   box-shadow: 0 8px 26px #001c1bd6, inset 0 0 0 4px #062122;
   overflow: hidden;
-  padding-bottom: 1.55em;
+  padding-bottom: 1.25em;
   transition: transform 0.23s, box-shadow 0.23s;
   font-size: clamp(14px, min(1.45vw, 2.1vh), 20px);
 }
@@ -74,90 +77,54 @@
 }
 .portrait strong {
   position: relative;
-  margin: -0.86em 0 0.4em;
+  margin: -0.86em 0 0.12em;
   font: bold 2.4em Georgia;
   color: #fff4d8;
   text-shadow: 0 2px 5px #061418;
 }
-.portrait b {
-  color: #ffda8b;
-  font-size: 1.1em;
-  margin-bottom: 0.5em;
+.portrait .health {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: 84%;
+  margin-bottom: 0.65em;
+  font-size: 1.25em;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.portrait span:last-child {
-  padding: 0 8%;
-  line-height: 1.5;
+.health svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: #ff7976;
+}
+.health::before,
+.health::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rim));
+}
+.health::after {
+  transform: rotate(180deg);
+}
+.portrait b {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--gold);
+  font-size: 1.1em;
+  margin-bottom: 0.35em;
+}
+.portrait .bonus {
+  width: min(88%, 13em);
+  line-height: 1.4;
   text-wrap: balance;
 }
 .portrait:hover,
 .portrait:focus-visible {
   transform: translateY(-7px);
   box-shadow: 0 0 24px #ffd77d80;
-}
-#map {
-  background-image: linear-gradient(#071c20dd, #102c2988, #041616e6), url(../square.png);
-}
-#map p {
-  margin-bottom: 0;
-}
-#paths {
-  position: relative;
-  width: min(100%, 910px);
-  height: clamp(385px, 61vh, 740px);
-}
-#paths svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  stroke: #fff4c791;
-  stroke-dasharray: 1.4 1.6;
-  stroke-width: 0.4;
-}
-#paths .lit {
-  stroke: #ffdd85;
-  stroke-width: 0.7;
-}
-#paths button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 30%;
-  max-width: 225px;
-  padding: 1em 0.2em;
-  border-radius: 17px;
-  color: #fff3ce;
-  background: #0b322e;
-  border: 2px solid var(--gold);
-  box-shadow: 0 0 20px #ffc15773, inset 0 0 0 3px #0e2225;
-  font-size: clamp(12px, 1.4vw, 17px);
-  display: grid;
-  gap: 0.32em;
-  transition: background 0.2s;
-}
-#paths button:enabled:hover {
-  background: #236650;
-}
-#paths button:disabled {
-  background: #152a2df2;
-  color: #d4d7cc;
-  border-color: #78857e;
-  box-shadow: none;
-}
-#paths button.done {
-  color: #bce699;
-  border-color: #83ad6e;
-}
-#paths strong {
-  font: bold 1.2em Georgia;
-}
-#paths small {
-  color: var(--gold);
-}
-#back {
-  color: #ffe0a6;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  padding: 12px;
 }
 @media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
   .place {
@@ -180,16 +147,11 @@
   .portrait strong {
     font-size: 2em;
   }
+  .portrait b {
+    font-size: 1em;
+  }
   .picture {
     aspect-ratio: 0.76;
-  }
-  #paths button {
-    width: 32%;
-    padding: 1em 2px;
-    font-size: 11px;
-  }
-  #paths strong {
-    font-size: 1.12em;
   }
   .eyebrow {
     letter-spacing: 0.1em;
@@ -224,38 +186,16 @@
   .portrait strong {
     font-size: 1.6em;
   }
+  .portrait .health {
+    font-size: 1.1em;
+    margin-bottom: 0.35em;
+  }
   .portrait b {
     margin-bottom: 2px;
   }
   .picture {
     aspect-ratio: 1.18;
   }
-  #paths {
-    height: 70vh;
-    min-height: 270px;
-  }
-  #paths button {
-    padding: 0.5em 0.1em;
-    font-size: 11px;
-  }
-  #back {
-    padding: 4px;
-    font-size: 13px;
-  }
-}
-#battleArtifact[data-motion='boost'] {
-  animation: glow 0.48s ease;
-}
-@keyframes glow {
-  45% {
-    box-shadow: 0 0 22px 4px #ffe38e;
-    background: #866020;
-    color: white;
-  }
-}
-.itemIcon {
-  color: var(--gold);
-  font-size: 42px;
 }
 .boosted .effect {
   background: #d4f4b7;
@@ -270,39 +210,156 @@
   object-fit: cover;
   box-shadow: 0 2px 6px #0008;
 }
-
-.relic {
+/* The atlas has two shallow rows of relics above a taller row of card art. */
+.relicIcon.found {
+  background: url(../treasures.png) var(--x) var(--y) / 304% 332%;
+}
+.artifacts {
   display: flex;
-  gap: 0.6em;
   align-items: center;
-  color: var(--gold);
-  font: bold clamp(14px, 1.25vw, 20px) Georgia;
-  text-shadow: 0 2px 5px #031512;
-  border-radius: 9px;
+  gap: clamp(5px, 0.6vw, 10px);
+}
+.relic,
+.emptyRelic {
+  flex: none;
+  width: var(--slot);
+  height: var(--slot);
+  border-radius: 20%;
+}
+.emptyRelic {
+  display: grid;
+  place-items: center;
+  background: #041a1dcc;
+  border: 1px solid #d5bd865e;
+  box-shadow: inset 0 2px 7px #0009;
+}
+.emptyRelic::after {
+  content: '';
+  width: 23%;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border: 1px solid #d5bd864a;
+}
+.relic {
+  position: relative;
+  background: linear-gradient(140deg, #fff4bc, #ad712d 45%, #ffe1a0);
+  box-shadow: 0 2px 0 #63431b, 0 4px 10px #0009;
+  padding: 2px;
+  transition: transform 0.18s, filter 0.18s;
 }
 .relic .relicIcon {
-  width: clamp(38px, 6.7vh, 68px);
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.relic:hover .relicIcon {
-  filter: brightness(1.22);
+.relic:enabled:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+  filter: brightness(1.24);
 }
-#map {
-  position: relative;
+.relic[data-motion='boost'] {
+  animation: glow 0.48s ease;
 }
-#mapArtifact {
-  position: absolute;
-  left: 3%;
-  top: 1.6vh;
+@keyframes glow {
+  45% {
+    transform: scale(1.12);
+    box-shadow: 0 0 20px 4px #ffe38e;
+    filter: brightness(1.4);
+  }
 }
-#collection {
+#battleArtifacts {
+  --slot: clamp(29px, min(5vw, 6.6vh), 60px);
+}
+#rank {
   color: var(--gold);
-  padding: 8px 14px;
-  border: 1px solid var(--rim);
-  border-radius: 24px;
-  background: #082524;
 }
-#collection:hover {
-  background: #285249;
+#rank svg {
+  width: 1.65em;
+  height: 1.65em;
+}
+.artifactList {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.artifactLine {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  padding: 0.7em;
+  font-size: 0.9em;
+  border-radius: 12px;
+  background: #12363b;
+  border: 1px solid #346062;
+  line-height: 1.35;
+}
+.artifactLine.selected {
+  border-color: var(--rim);
+  background: linear-gradient(110deg, #59452799, #193836);
+}
+.artifactLine strong {
+  display: block;
+  font: bold 1.18em Georgia, serif;
+  color: var(--gold);
+  margin-bottom: 0.15em;
+}
+.artifactLine .relicIcon {
+  width: 3.6em;
+  flex: none;
+  outline: 1px solid #f6cc83;
+}
+.lootType {
+  color: #ffe4a0;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.75em;
+  font-weight: bold;
+}
+.treasure {
+  background: radial-gradient(ellipse at 50% 35%, #4f3968, #142638 54%, #091e22 95%);
+  border: 2px solid #ebc582;
+  box-shadow: 0 0 0 4px #122931, 0 0 0 5px #ad864f, 0 12px 48px #000a;
+}
+.treasure h2,
+.reward h2 {
+  margin-bottom: 0.25em;
+}
+.treasure #info > strong {
+  font: bold 1.4em Georgia, serif;
+  color: var(--gold);
+}
+.treasure small {
+  display: block;
+  color: #eddaff;
+  margin-top: 0.7em;
+}
+#lootArt {
+  margin: 24px auto 18px;
+  display: grid;
+  place-items: center;
+  animation: reveal 0.4s ease-out;
+}
+#lootArt .relicIcon {
+  width: clamp(78px, 16dvh, 132px);
+  outline: 2px solid var(--gold);
+  box-shadow: 0 0 34px #ffd47888, 0 6px 12px #160b16c9;
+}
+#lootArt .card {
+  width: clamp(98px, 19dvh, 160px);
+  height: auto;
+  box-shadow: 0 0 32px #ffcd7799;
+}
+@keyframes reveal {
+  from {
+    transform: scale(0.76) translateY(10px);
+    opacity: 0;
+  }
+}
+.rareCard {
+  border-color: #ffea96;
+}
+.rareCard .art {
+  background: url(../treasures.png) var(--x) 99.5% / 304% 262%;
 }
 .newCard .art {
   background: url(../rewards.png) var(--x) var(--y) / 300% 300%;
@@ -315,12 +372,64 @@
   align-items: center;
   gap: 0.12em;
 }
+.deckView[open] {
+  --card-width: clamp(104px, min(34vw, 21dvh), 156px);
+  --gap: clamp(16px, 2vw, 24px);
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 96vw;
+  max-height: 92dvh;
+  padding: 20px 10px 24px;
+}
+.deckView h2 {
+  margin-bottom: 4px;
+  font-size: clamp(22px, 5vw, 30px);
+}
+.deckView #info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px var(--gap);
+  max-width: calc(4 * var(--card-width) + 3 * var(--gap) + 48px);
+  padding: 18px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.deckView .card {
+  width: var(--card-width);
+  height: auto;
+  margin: 0;
+  transform: none;
+}
+.copies {
+  position: absolute;
+  top: -3%;
+  right: -5%;
+  padding: 0.24em 0.44em;
+  border: 2px solid #ffd885;
+  border-radius: 2em;
+  background: #102e33;
+  box-shadow: 0 2px 4px #0008;
+  color: var(--gold);
+  font: bold 13cqw/1 Arial, sans-serif;
+}
+.deckView form {
+  margin-top: 6px;
+}
 .reward {
   width: min(96vw, 730px);
   padding: 24px 12px;
 }
-.reward p {
-  margin: 0 0 0.4em;
+.rewardHp {
+  font-weight: bold;
+  margin-bottom: 0.7em;
+}
+.reward .artifactLine {
+  width: fit-content;
+  max-width: 96%;
+  margin: 6px auto 12px;
+  padding-inline: 1em;
 }
 .reward form {
   display: none;
@@ -353,6 +462,9 @@
   text-wrap: balance;
 }
 @media (max-width: 600px) {
+  #battleArtifacts {
+    --slot: clamp(32px, 9.6vw, 40px);
+  }
   .reward {
     font-size: 14px;
     padding: 18px 6px;
@@ -363,23 +475,27 @@
   #options > div {
     width: 29%;
   }
-  #options .card {
+  #options .card,
+  .deckView .card {
     border-width: 2px;
   }
-  #mapArtifact {
-    font-size: 0;
-  }
-  .relic .relicIcon {
-    width: 38px;
-  }
-  #map {
-    padding-top: 48px;
-  }
+}
+@media (max-width: 600px), (orientation: landscape) and (max-height: 560px) {
   .portrait .relicIcon {
     width: 1.55em;
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {
+  .deckView[open] {
+    padding-block: 8px 14px;
+  }
+  .deckView h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .deckView form button {
+    padding: 0.55em 1em;
+  }
   .reward {
     padding: 10px;
     font-size: 13px;
@@ -394,7 +510,46 @@
   #options > div {
     width: min(32vh, 28%);
   }
-  .relic .relicIcon {
-    width: 32px;
+  .reward:has(.artifactLine) #options > div {
+    width: min(24vh, 28%);
+  }
+  .reward .artifactLine {
+    padding-block: 0.4em;
+    margin: 4px auto;
+  }
+  .reward .artifactLine .relicIcon {
+    width: 2.8em;
+  }
+  .rewardHp {
+    margin: 0;
+  }
+  .treasure {
+    width: min(92vw, 650px);
+    padding: 15px;
+    font-size: 14px;
+  }
+  .treasure #info {
+    display: grid;
+    grid-template-columns: 35% 1fr;
+    align-items: center;
+  }
+  #lootArt {
+    grid-area: 1 / 1 / 5 / 2;
+    margin-block: 10px;
+  }
+  .treasure form {
+    margin-top: 6px;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (max-width: 820px) {
+  #battleArtifacts {
+    --slot: clamp(23px, 5vw, 36px);
+    gap: 3px;
+  }
+  .place {
+    left: 54%;
+    max-width: 38%;
+    font-size: 11px;
+    text-align: center;
   }
 }

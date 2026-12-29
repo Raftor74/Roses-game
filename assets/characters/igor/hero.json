@@ -1,7 +1,7 @@
 {
   "order": 20,
   "name": "Игорь",
-  "maxHp": 32,
+  "maxHp": 40,
   "animation": "igor",
   "portrait": "portrait.jpg",
   "sprite": "battle.png",

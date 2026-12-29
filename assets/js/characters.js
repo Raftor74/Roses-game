@@ -21,7 +21,7 @@ const heroes = [
     "key": "igor",
     "order": 20,
     "name": "Игорь",
-    "maxHp": 32,
+    "maxHp": 40,
     "color": "#081d29",
     "portraitOffset": 10,
     "animation": "igor",

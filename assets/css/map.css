@@ -1,0 +1,554 @@
+/* The paths sit over the woodland, leaving the town and the mill visible. */
+#map {
+  --tool: clamp(38px, 5.8dvh, 52px);
+  --slot: clamp(37px, 5.9dvh, 56px);
+  height: 100dvh;
+  min-height: 560px;
+  padding: clamp(12px, 2.5dvh, 30px) 3vw;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  background:
+    linear-gradient(#02171bed, #03262a36 19%, #0523221f 65%, #04191a66 82%, #021516f5),
+    radial-gradient(ellipse at center, #07272540 36%, transparent 75%),
+    url(../rosenwald.png) center / cover;
+  text-shadow: 0 2px 6px #001312, 0 1px 3px #001312;
+  color: #fff4d6;
+}
+.mapTop,
+.mapBottom {
+  width: min(100%, 1580px);
+  align-items: center;
+}
+.mapTop {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+#status,
+.mapTools,
+.mapTools button,
+.mapHealth,
+.mapTitle h2,
+.mapBottom,
+.satchel,
+#legend,
+#legend span {
+  display: flex;
+  align-items: center;
+}
+#status {
+  gap: 12px;
+}
+#status img {
+  width: calc(1.38 * var(--tool));
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center 12%;
+  border-radius: 50%;
+  border: 2px solid #ffe39f;
+  box-shadow: 0 0 0 2px #584125, 0 0 0 3px #cea25a, 0 4px 16px #00110ec9;
+}
+#status strong {
+  font: bold clamp(18px, 1.8vw, 29px) Georgia, serif;
+}
+.mapHealth {
+  width: clamp(106px, 9.5vw, 166px);
+  gap: 0.4em;
+  margin-top: 3px;
+  padding-bottom: 7px;
+  font: bold clamp(13px, 1.05vw, 17px) Arial, sans-serif;
+  background: linear-gradient(90deg, #ff8278 var(--hp), #321e25 var(--hp)) bottom / 100% 4px no-repeat;
+}
+.mapHealth svg,
+.rewardHp svg {
+  color: #ff847d;
+  height: 1.1em;
+  width: 1.1em;
+}
+.mapTitle {
+  text-align: center;
+}
+.mapTitle h2 {
+  justify-content: center;
+  gap: 0.35em;
+  color: #fff1c8;
+  font: bold clamp(30px, min(4vw, 5.6dvh), 60px)/1.1 Georgia, serif;
+  letter-spacing: -0.035em;
+}
+.mapTitle h2::before,
+.mapTitle h2::after {
+  content: '';
+  width: 1.1em;
+  height: 0.18em;
+  background: linear-gradient(to right, transparent, var(--gold));
+  clip-path: polygon(0 42%, 80% 42%, 90% 0, 100% 50%, 90% 100%, 80% 58%, 0 58%);
+}
+.mapTitle h2::after {
+  transform: rotate(180deg);
+}
+#step {
+  font: bold clamp(12px, 1vw, 16px) Arial, sans-serif;
+  color: #ffe2a1;
+  margin-top: 0.48em;
+  letter-spacing: 0.045em;
+}
+.mapTools {
+  gap: clamp(6px, 0.7vw, 14px);
+  justify-self: end;
+}
+.mapTools button {
+  justify-content: center;
+  height: var(--tool);
+  min-width: var(--tool);
+  border-radius: 32px;
+  color: #ffdc91;
+  border: 1px solid #dcb271;
+  background: linear-gradient(#194243ed, #072527f5);
+  box-shadow: inset 0 0 0 3px #051e21, 0 3px 9px #0006;
+  transition: filter 0.18s, translate 0.18s;
+}
+.mapTools button:hover {
+  filter: brightness(1.25);
+  translate: 0 -2px;
+}
+#collection {
+  gap: 0.6em;
+  padding-inline: 1em;
+  font-size: clamp(14px, 1.05vw, 18px);
+}
+#collection b {
+  color: #fff6db;
+}
+
+/* The SVG and all button centers share the same 100 × 100 coordinate system. */
+#paths {
+  position: relative;
+  width: min(100%, 124dvh, 1100px);
+  container-type: size;
+  isolation: isolate;
+}
+.roads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #001412);
+}
+.roads path {
+  vector-effect: non-scaling-stroke;
+  stroke: #f1e7bf;
+  stroke-width: 3px;
+  stroke-dasharray: 1 8;
+}
+.roads .future path {
+  opacity: 0.7;
+}
+.roads .future path.preview {
+  stroke: #ffeead;
+  stroke-width: 4px;
+  stroke-dasharray: 4 6;
+  opacity: 1;
+}
+.roads .missed {
+  opacity: 0.18;
+}
+.roads .walked path,
+.roads .next path {
+  stroke: #ffdf80;
+  stroke-width: 4px;
+  stroke-dasharray: none;
+}
+.roads .next path {
+  stroke: #ffedac;
+  stroke-dasharray: 4 8;
+  animation: trail 1.5s linear infinite;
+}
+@keyframes trail {
+  to { stroke-dashoffset: -24; }
+}
+.room {
+  --tone: #91e4c4;
+  --tint: #175c50;
+  --shade: #082f33;
+  --size: clamp(44px, min(12cqh, 13cqw), 88px);
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  width: var(--size);
+  height: var(--size);
+  color: var(--tone);
+  -webkit-tap-highlight-color: transparent;
+}
+.room.elite {
+  --tone: #ffa37f;
+  --tint: #a63d38;
+  --shade: #431e30;
+}
+.room.secret {
+  --tone: #e2b9ff;
+  --tint: #8550a8;
+  --shade: #361f55;
+}
+.room.boss {
+  --tone: #ffdb7c;
+  --tint: #ac5824;
+  --shade: #611f23;
+}
+.marker {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 32%, var(--tint), var(--shade) 78%);
+  border: 2px solid;
+  box-shadow: 0 0 0 3px #061b1e, 0 5px 12px #011314b5, inset 0 2px 6px #0007;
+  transition: transform 0.18s ease, filter 0.18s;
+}
+.marker::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid;
+  border-radius: inherit;
+  opacity: 0.48;
+}
+.marker svg {
+  width: 73%;
+  height: 73%;
+  filter: drop-shadow(0 2px 1px #0006);
+}
+.room:disabled {
+  opacity: 1;
+}
+.future .marker {
+  transform: scale(0.78);
+  filter: brightness(0.86);
+}
+.boss.future .marker {
+  transform: scale(1.02);
+  filter: none;
+  box-shadow: 0 0 0 3px #43191b, 0 0 0 4px #f1bb61, 0 0 20px #ec923983;
+}
+.missed .marker {
+  transform: scale(0.68);
+  filter: saturate(0.25);
+  opacity: 0.49;
+}
+.walked .marker {
+  transform: scale(0.76);
+  filter: grayscale(0.65);
+}
+.current .marker {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px #56311d, 0 0 0 4px #ffd078, 0 0 22px #ffc06399;
+}
+.current img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center 12%;
+}
+.tick {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 38%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #255645;
+  border: 2px solid var(--gold);
+  color: #ffe499;
+  border-radius: 50%;
+}
+.tick svg {
+  width: 84%;
+  height: 84%;
+}
+.room.open {
+  z-index: 1;
+}
+.open .marker {
+  box-shadow: 0 0 0 2px #533b21, 0 0 0 4px #ffe49f, 0 0 23px 4px #ffbc518c, inset 0 2px 4px #fff3;
+}
+.open .marker::before {
+  content: '';
+  position: absolute;
+  top: -11%;
+  width: 15%;
+  aspect-ratio: 1;
+  border: 1px solid #5e3a18;
+  background: #ffeaab;
+  transform: rotate(45deg);
+}
+.room.open:is(:hover, :focus-visible) .marker {
+  filter: brightness(1.24);
+  transform: translateY(-4px) scale(1.08);
+}
+.room.open:active .marker {
+  transform: scale(0.95);
+}
+.roomName {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 21cqw;
+  padding: 0.22em 0.7em;
+  font: bold clamp(13px, min(1.3vw, 2.05dvh), 19px)/1.15 Georgia, serif;
+  color: #fff0c3;
+  background: #062122ed;
+  border: 1px solid #be985bc7;
+  border-radius: 9px;
+  box-shadow: 0 2px 5px #0005;
+  text-wrap: balance;
+}
+
+/* Inventory and route key */
+.mapBottom {
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: clamp(8px, 1.6dvh, 16px);
+  border-top: 1px solid #f3cd853d;
+}
+.satchel {
+  gap: 14px;
+}
+.satchel > span {
+  color: var(--gold);
+  font: bold clamp(16px, 1.35vw, 22px) Georgia, serif;
+}
+#legend {
+  gap: clamp(12px, 1.8vw, 36px);
+  font: bold clamp(12px, 1vw, 17px) Arial, sans-serif;
+}
+#legend span {
+  gap: 0.38em;
+}
+#legend svg {
+  width: 2em;
+  height: 2em;
+  filter: drop-shadow(0 2px 3px #000a);
+}
+.guideList {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  margin: 20px 0;
+  padding-block: 16px;
+  border-block: 1px solid #dfb86e66;
+}
+.guideList > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.guideList b {
+  color: var(--gold);
+}
+.guideList svg {
+  flex: none;
+  width: 2.4em;
+  height: 2.4em;
+}
+@media (max-width: 1000px) {
+  #map {
+    --slot: clamp(36px, 5vw, 46px);
+  }
+  .mapTitle h2::before,
+  .mapTitle h2::after,
+  #collection span {
+    display: none;
+  }
+  #collection {
+    padding-inline: 0.8em;
+    gap: 0.35em;
+  }
+  .satchel {
+    gap: 9px;
+  }
+}
+@media (max-width: 800px) {
+  #map {
+    --tool: 36px;
+    padding: 12px 2.5vw;
+  }
+  #status {
+    gap: 8px;
+  }
+  .mapHealth {
+    width: 90px;
+    font-size: 12px;
+  }
+  .mapTitle h2 {
+    font-size: 26px;
+  }
+  #step {
+    letter-spacing: normal;
+    font-size: 11px;
+  }
+  .mapBottom {
+    flex-direction: column;
+    gap: 8px;
+  }
+  #legend {
+    gap: 3vw;
+  }
+  .roomName {
+    font-size: 12px;
+    padding-inline: 0.34em;
+  }
+}
+@media (max-width: 635px) {
+  .mapTop {
+    grid-template-columns: 1fr auto;
+    row-gap: 9px;
+  }
+  .mapTitle {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  #step {
+    margin-top: 3px;
+  }
+  #status img {
+    width: 42px;
+  }
+  .mapHealth {
+    width: clamp(74px, 22vw, 100px);
+    gap: 0.22em;
+    margin-top: 2px;
+    padding-bottom: 5px;
+  }
+  .mapTools {
+    gap: 5px;
+  }
+  #collection {
+    padding-inline: 0.6em;
+  }
+  #legend {
+    width: min(96%, 430px);
+    justify-content: space-between;
+    font-size: clamp(10px, 2.9vw, 12px);
+    gap: 0;
+  }
+  #legend span {
+    gap: 0.22em;
+  }
+  #legend svg {
+    width: 1.8em;
+    height: 1.8em;
+  }
+  .roomName {
+    font: bold clamp(10px, 2.9vw, 13px)/1.16 Arial, sans-serif;
+    max-width: 22.4cqw;
+    padding-inline: 0.18em;
+    top: calc(100% + 4px);
+  }
+}
+.boss .roomName {
+  max-width: none;
+}
+@container (width < 840px) {
+  .room {
+    --size: clamp(38px, min(10cqh, 13cqw), 88px);
+  }
+}
+@container (height < 470px) {
+  .roomName {
+    top: calc(100% - 5px);
+    padding-block: 0.1em;
+    font-size: clamp(10px, min(2.9vw, 2.35cqh), 12px);
+  }
+}
+@media (max-width: 360px) {
+  #map {
+    --slot: 10vw;
+  }
+  .satchel > span {
+    font-size: 4vw;
+  }
+}
+
+/* Rotate the map in short landscape windows. The icons and text stay upright. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #map {
+    --tool: 32px;
+    --slot: clamp(28px, 8dvh, 38px);
+    padding: 8px 2vw;
+    min-height: 320px;
+  }
+  .mapTop {
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .mapTitle {
+    grid-area: auto;
+  }
+  .mapTitle h2 {
+    font-size: clamp(20px, 5.7dvh, 27px);
+  }
+  #step {
+    font-size: 10px;
+    margin-top: 2px;
+  }
+  #status img {
+    width: 36px;
+  }
+  #status strong {
+    font-size: 16px;
+  }
+  .mapHealth {
+    margin-top: 1px;
+    font-size: 11px;
+    width: 80px;
+    padding-bottom: 5px;
+  }
+  #paths {
+    width: min(100%, 1120px);
+  }
+  .roads > g {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    transform: translateX(100%) rotate(90deg);
+  }
+  .room {
+    left: calc(100% - var(--y));
+    top: var(--x);
+    --size: clamp(34px, min(9cqw, 17cqh), 68px);
+  }
+  .roomName {
+    display: none;
+  }
+  .mapBottom {
+    flex-direction: row;
+    padding-top: 6px;
+    gap: 6px;
+  }
+  .satchel > span {
+    display: none;
+  }
+  #legend {
+    width: auto;
+    font-size: clamp(10px, 1.45vw, 13px);
+    gap: 1.4vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 535px) {
+  .mapTitle h2,
+  #status img {
+    display: none;
+  }
+  #step {
+    width: 90px;
+  }
+  #legend span {
+    flex-direction: column;
+  }
+}

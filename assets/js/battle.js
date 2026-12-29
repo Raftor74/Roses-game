@@ -6,67 +6,31 @@ function shuffle(items) {
   return items
 }
 
-// Both the UI and combat use these effects. Artifacts boost the primary effect only.
-function cardEffects(id, artifact) {
+function totalBonus(items) {
+  return items.reduce((sum, item) => sum + item.bonus, 0)
+}
+
+// The UI and combat apply all matching artifacts to the primary effect only.
+function resolveCard(id, artifacts) {
   const card = cards[id]
-  const bonus = artifact?.type === card.type ? artifact.bonus : 0
-  const effects = [{ kind: card.kind, value: card.value + bonus }]
+  const boosts = artifacts.filter(
+    (item) => item.type === card.type || (item.type === 'costly' && card.cost >= 2)
+  )
+  const effects = [{ kind: card.kind, value: card.value + totalBonus(boosts) }]
   if (card.extra) effects.push(card.extra)
-  return effects
-}
-
-function rewardChoices(deck) {
-  const owned = new Set(deck)
-  const choices = []
-  for (const kind of kinds) {
-    const pool = cards.flatMap((card, id) => (card.type === kind.type && !owned.has(id) ? [id] : []))
-    if (pool.length) choices.push(shuffle(pool)[0])
-  }
-  return choices
-}
-
-class Journey {
-  constructor(hero) {
-    this.hero = heroes[hero]
-    this.artifact = this.hero.startingArtifact
-    this.hp = this.hero.maxHp
-    this.deck = [...starter]
-    this.rewards = []
-    this.path = []
-    this.available = [0, 1]
-  }
-  enter(index) {
-    if (this.rewards.length || !this.available.includes(index)) return
-    this.available = []
-    this.path.push(index)
-    this.active = new Battle(this.artifact, districts[index], this.hp, this.deck, this.hero.maxHp)
-    return this.active
-  }
-  complete(battle) {
-    if (!battle.over || battle !== this.active) return
-    this.active = null
-    this.hp = battle.hp ? Math.min(this.hero.maxHp, battle.hp + battle.site.heal) : 0
-    this.available = this.hp ? battle.site.next : []
-    this.rewards = this.available.length ? rewardChoices(this.deck) : []
-  }
-  takeReward(id) {
-    if (!this.rewards.includes(id)) return false
-    this.deck.push(id)
-    this.rewards = []
-    return true
-  }
+  return { effects, boosts }
 }
 
 class Battle {
-  constructor(artifact = null, site = districts.at(-1), hp = MAX_HP, deck = starter, maxHp = MAX_HP) {
+  constructor(artifacts = [], site = finalBoss, hp = MAX_HP, deck = starter, maxHp = MAX_HP) {
     this.maxHp = maxHp
-    this.artifact = artifact
+    this.artifacts = [...artifacts]
     this.site = site
     this.hp = hp
     this.enemy = site.hp
     this.turn = 1
-    this.energy = ENERGY_PER_TURN
-    this.block = 0
+    this.energy = this.maxEnergy
+    this.block = totalBonus(artifacts.filter((item) => item.type === 'armor'))
     this.hand = deck.slice(0, HAND_SIZE)
     this.deck = deck.slice(HAND_SIZE)
     // Let the player try their newest reward immediately.
@@ -82,8 +46,12 @@ class Battle {
   get attack() {
     return this.site.hits[(this.turn - 1) % this.site.hits.length]
   }
+  get maxEnergy() {
+    if (this.turn > 1) return ENERGY_PER_TURN
+    return ENERGY_PER_TURN + totalBonus(this.artifacts.filter((item) => item.type === 'energy'))
+  }
   amount(id) {
-    return cardEffects(id, this.artifact)[0].value
+    return resolveCard(id, this.artifacts).effects[0].value
   }
   get over() {
     return !this.enemy || !this.hp
@@ -104,9 +72,9 @@ class Battle {
     const [id] = this.hand.splice(index, 1)
     this.discard.push(id)
     this.energy -= cards[id].cost
-    const effects = cardEffects(id, this.artifact)
+    const { effects, boosts } = resolveCard(id, this.artifacts)
     for (const { kind, value } of effects) this.apply(kind, value)
-    return { id, boosted: effects[0].value > cards[id].value }
+    return { id, boosts }
   }
   apply(kind, amount) {
     switch (kinds[kind].type) {
@@ -128,7 +96,7 @@ class Battle {
     this.busy = false
     if (this.over) return
     this.turn++
-    this.energy = ENERGY_PER_TURN
+    this.energy = this.maxEnergy
     this.discard.push(...this.hand)
     this.hand = []
     while (this.hand.length < HAND_SIZE) {

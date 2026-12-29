@@ -2,28 +2,6 @@ const $ = (selector) => document.querySelector(selector)
 const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>'
 const modal = $('dialog')
 let game, run
-const relicIcon = (item) => `<img alt="" class="relicIcon" src="${item.icon}">`
-function effect(item) {
-  const effects = {
-    attack: 'к урону каждой карты атаки',
-    defense: 'к блоку каждой карты защиты',
-    heal: 'к лечению каждой карты лечения',
-  }
-  return `+${item.bonus} ${effects[item.type]}`
-}
-
-function showArtifact(selector, item) {
-  const button = $(selector)
-  button.innerHTML = relicIcon(item) + ' ' + item.name
-  button.title = 'Артефакт «' + item.name + '» · ' + effect(item)
-  button.onclick = () =>
-    show(
-      item.name,
-      `<div class="itemIcon">${relicIcon(item)}</div>
-       <p>${effect(item)}</p>Артефакт действует весь поход. Бонус уже учтён на картах.`
-    )
-}
-
 function screen(selector) {
   for (const id of ['#choose', '#map', 'main']) $(id).hidden = id !== selector
 }
@@ -36,8 +14,9 @@ heroes.forEach((hero, i) => {
   button.innerHTML = `
     <span class="picture"><img src="${hero.portrait}" alt=""></span>
     <strong>${hero.name}</strong>
-    <b>${relicIcon(item)} Артефакт «${item.name}»</b>
-    <span>${effect(item)}</span>`
+    <span class="health">${icon('heart')} ${hero.maxHp} HP</span>
+    <b>${relicIcon(item)} ${item.name}</b>
+    <span class="bonus">${effect(item)}</span>`
   button.onclick = () => {
     run = new Journey(i)
     map()
@@ -49,66 +28,41 @@ function choose() {
   screen('#choose')
 }
 
-function map() {
-  game = null
-  screen('#map')
-  const hero = run.hero
-  $('#status').textContent = hero.name + '　♥ ' + run.hp + '/' + run.hero.maxHp
-  showArtifact('#mapArtifact', run.artifact)
-  $('#collection').innerHTML = icon('pile') + ' Колода · ' + run.deck.length
-  $('#step').textContent =
-    'Бой ' + (run.path.length + 1) + ' из ' + BATTLES_PER_RUN + '　·　Выберите направление'
-  $('#paths').innerHTML =
-    '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>'
-  const routes = $('#paths svg')
-  districts.forEach((site, i) => {
-    const { x, y } = site
-    const open = run.available.includes(i),
-      done = run.path.includes(i)
-    for (const j of site.next) {
-      const destination = districts[j]
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-      path.setAttribute('d', `M${x} ${y} L${destination.x} ${destination.y}`)
-      if (done && (run.available.includes(j) || run.path.includes(j))) path.setAttribute('class', 'lit')
-      routes.append(path)
-    }
-    const node = document.createElement('button')
-    node.style.left = x + '%'
-    node.style.top = y + '%'
-    node.disabled = !open
-    node.className = done ? 'done' : ''
-    const marker = done ? '✓ ' : site.next.length ? '' : '♛ '
-    const caption = done ? 'Пройдено' : site.heal ? `После боя +${site.heal} ♥` : 'Финальный бой'
-    node.innerHTML = `<strong>${marker}${site.place}</strong><small>${caption}</small>`
-    node.onclick = () => begin(i)
-    $('#paths').append(node)
-  })
-}
-
 function begin(i) {
+  const visit = run.enter(i)
+  if (!visit) return
+  const site = run.sites[i]
+  if (site.kind === 'secret') {
+    map()
+    showTreasure(site, visit)
+    return
+  }
+  game = visit
   for (const id of ['#fighter', '#plant']) $(id).dataset.motion = ''
   for (const el of document.querySelectorAll('.popup')) el.remove()
-  game = run.enter(i)
   const hero = run.hero
   $('#who').textContent = hero.name
-  showArtifact('#battleArtifact', game.artifact)
-  $('#monster').textContent = game.site.name
-  $('#round').textContent = game.site.place + ' · ' + run.path.length + '/' + BATTLES_PER_RUN
+  showArtifacts('#battleArtifacts', game.artifacts)
+  $('#monster').textContent = site.name
+  $('#rank').innerHTML = icon('room-' + site.kind) + ' ' + roomTypes[site.kind].label
+  $('#round').textContent = site.place + ' · ' + run.path.length + '/' + STAGES
   $('#fighter').className = 'actor hero is-' + hero.animation
   $('#fighter').innerHTML = heroArt(hero)
-  $('#plant').innerHTML = plantArt(i)
-  $('#plant').style.setProperty('--hue', game.site.hue + 'deg')
-  $('#plant').classList.toggle('boss', !game.site.next.length)
+  $('#plant').innerHTML = plantArt(site.plant, site.kind)
+  $('#plant').style.setProperty('--hue', site.hue + 'deg')
+  $('#plant').classList.toggle('boss', site.kind === 'boss')
+  $('#plant').classList.toggle('elite', site.kind === 'elite')
   screen('main')
   render()
 }
+$('#guide').onclick = showGuide
 $('#back').onclick = () => (run.path.length ? restart() : choose())
 function restart() {
   show('Сменить героя?', 'Весь маршрут начнётся заново.', 'Сменить героя', choose, true)
 }
 
 function show(title, html, label = 'Понятно', action = null, cancel = false) {
-  modal.classList.remove('reward')
+  modal.classList.remove('reward', 'treasure', 'deckView')
   $('#accept').hidden = false
   $('dialog h2').textContent = title
   $('#info').innerHTML = html
@@ -124,72 +78,81 @@ $('#rules').onclick = () =>
   show(
     'Как играть',
     `
-<p>Победите трёх хищников. Здоровье сохраняется между боями. Артефакт «${
-      game.artifact.name
-    }» даёт ${effect(
-      game.artifact
-    )}. Бонус уже учтён на картах. Число над цветком показывает силу ближайшей атаки.</p>
-<p>Цена карты указана рядом с молнией. Бесплатные карты можно сыграть даже без энергии. После первых двух побед выберите одну из трёх новых карт. Шип ранит врага, щит поглощает урон до конца хода, а ромашка лечит до ${
-      run.hero.maxHp
-    } здоровья.</p>
+<p>Доберитесь до оранжереи и победите Алого зева. После боя здоровье не восстанавливается. Лечитесь картами в бою до ${run.hero.maxHp} HP.</p>
+<p>Число над цветком показывает силу ближайшей атаки. Блок поглощает урон до конца хода. Цена карты указана рядом с молнией. Можно играть бесплатные карты без энергии.</p>
+<p>За победу выберите карту, за мини-босса вы также получите артефакт. Нажмите на артефакт, чтобы увидеть его бонус. Значения на картах уже учитывают все усиления.</p>
 <p>Завершите ход, чтобы враг атаковал. Вся рука уйдёт в сброс. Вы получите ${HAND_SIZE} карт и ${ENERGY_PER_TURN} энергии. Когда колода опустеет, сброс перемешается.</p>
 <p>Клавиши 1–5 играют карты слева направо. Пробел завершает ход.</p>`
   )
 $('#restartGame').onclick = restart
-function describeCard(id, artifact) {
-  const effects = cardEffects(id, artifact)
+function describeCard(id, artifacts) {
+  const { effects, boosts } = resolveCard(id, artifacts)
   const text = effects.map(({ kind, value }) => value + ' ' + kinds[kind].effect).join(' + ')
   const symbols = effects
     .map(({ kind, value }) => '<span>' + icon(kinds[kind].icon) + value + '</span>')
     .join('')
-  return { text, symbols, boosted: effects[0].value > cards[id].value }
+  return { text, symbols, boosts }
 }
 
-function cardButton(id, description) {
+function cardButton(id, description, preview = false) {
   const c = cards[id]
-  const button = document.createElement('button')
+  const button = document.createElement(preview ? 'div' : 'button')
+  if (preview) button.setAttribute('role', 'img')
   button.className = 'card type' + c.kind
   button.title = c.name + ' · ' + description.text
-  button.setAttribute('aria-label', button.title + ' · Энергия ' + c.cost)
   const summary = c.extra ? description.symbols : icon(c.icon) + description.text
   button.innerHTML = `
     <span class="cost">${icon('bolt')}${c.cost}</span>
     <span class="art"></span>
     <strong>${c.name}</strong>
     <span class="effect">${summary}</span>`
-  if (id >= 3) {
+  if (rareIds.includes(id)) {
+    button.classList.add('rareCard')
+    button.style.setProperty('--x', [0.5, 50, 99.5][rareIds.indexOf(id)] + '%')
+  } else if (id >= 3) {
     button.classList.add('newCard')
     button.style.setProperty('--x', ((id - 3) % 3) * 50 + '%')
     button.style.setProperty('--y', Math.floor((id - 3) / 3) * 50 + '%')
   }
-  if (description.boosted) {
+  if (description.boosts.length) {
     button.classList.add('boosted')
-    button.title += ' · ' + game.artifact.name + ' +' + game.artifact.bonus
+    for (const item of description.boosts) button.title += ` · ${item.name} +${item.bonus}`
   }
+  button.setAttribute('aria-label', button.title + ' · Энергия ' + c.cost)
   return button
 }
 
 function showDeck(title, ids) {
+  if (!ids.length) return show(title, 'Пока пусто', 'Закрыть')
   const counts = new Map()
   for (const id of ids) counts.set(id, (counts.get(id) || 0) + 1)
-  const rows = [...counts.keys()]
-    .sort((a, b) => a - b)
-    .map((id) => {
-      const { name, cost } = cards[id]
-      const { text } = describeCard(id, run.artifact)
-      return `<p>${name} × ${counts.get(id)}<br><small>${icon('bolt')}${cost} · ${text}</small></p>`
-    })
-  show(title, rows.join('') || 'Пока пусто')
+
+  show(`${title} · ${ids.length}`, '', 'Закрыть')
+  modal.classList.add('deckView')
+  const grid = $('#info')
+  for (const [id, count] of [...counts].sort(([a], [b]) => a - b)) {
+    const preview = cardButton(id, describeCard(id, run.artifacts), true)
+    if (count > 1) {
+      const badge = document.createElement('span')
+      badge.className = 'copies'
+      badge.textContent = '×' + count
+      preview.append(badge)
+      preview.setAttribute('aria-label', preview.getAttribute('aria-label') + ' · Количество ' + count)
+    }
+    grid.append(preview)
+  }
+  grid.scrollTop = 0
 }
 $('#collection').onclick = () => showDeck('Ваша колода', run.deck)
 for (const pile of ['deck', 'discard']) {
   $('#' + pile).onclick = () => showDeck(pile === 'deck' ? 'Колода' : 'Сброс', game[pile])
 }
 
-function reward() {
+function reward(artifact) {
   show(
-    'Район спасён!',
-    `<p>Здоровье после отдыха ${run.hp}/${run.hero.maxHp}</p>
+    artifact ? 'Мини-босс побеждён!' : 'Район спасён!',
+    `<div class="rewardHp">${icon('heart')} ${run.hp} / ${run.hero.maxHp} HP</div>
+     ${artifact ? '<div class="lootType">Получен артефакт</div>' + artifactLine(artifact, true) : ''}
      <b>Выберите карту в колоду</b>
      <div id="options"></div>
      Новая карта придёт в начале следующего боя.`
@@ -197,7 +160,7 @@ function reward() {
   $('#accept').hidden = true
   modal.classList.add('reward')
   for (const id of run.rewards) {
-    const description = describeCard(id, game.artifact)
+    const description = describeCard(id, run.artifacts)
     const button = cardButton(id, description)
     const slot = document.createElement('div')
     const label = document.createElement('small')
@@ -225,16 +188,16 @@ function render() {
   $('#armor').innerHTML = game.block ? icon('shield') + game.block : ''
   $('#damage').textContent = game.attack
   $('#power').textContent = game.energy
-  $('#energyMax').textContent = '/' + ENERGY_PER_TURN
+  $('#energyMax').textContent = '/' + game.maxEnergy
   $('#deck b').textContent = game.deck.length
   $('#discard b').textContent = game.discard.length
   $('#turn').textContent = (game.busy ? 'Ход врага' : 'Ваш ход') + ' · ' + game.turn
-  for (const el of document.querySelectorAll('nav button,.pile,#end,#battleArtifact'))
+  for (const el of document.querySelectorAll('nav button,.pile,#end,#battleArtifacts button'))
     el.disabled = game.busy || game.over
   $('#hand').replaceChildren(
     ...game.hand.map((id, i) => {
       const card = cards[id]
-      const button = cardButton(id, describeCard(id, game.artifact))
+      const button = cardButton(id, describeCard(id, game.artifacts))
       button.style.setProperty('--angle', (i - (game.hand.length - 1) / 2) * 3 + 'deg')
       button.style.setProperty('--lift', Math.pow(i - (game.hand.length - 1) / 2, 2) + '%')
       button.disabled = !game.canPlay(i)
@@ -256,18 +219,18 @@ function popup(target, text, color) {
 }
 
 function result() {
-  run.complete(game)
+  const artifact = run.complete(game)
   const salute = game.hp > 0
   const pass = $('#fighter').dataset.motion === 'pass'
   if (salute) $('#fighter').classList.add('victory')
   setTimeout(
     () => {
-      if (run.rewards.length) return reward()
+      if (run.rewards.length) return reward(artifact)
       show(
         game.hp ? 'Розенвальд спасён!' : 'Поражение',
-        (game.hp ? 'Все три хищника побеждены.' : 'Вас остановил хищник «' + game.site.name + '».') +
+        (game.hp ? 'Алый зев побеждён. Город в безопасности.' : 'Вас остановил хищник «' + game.site.name + '».') +
           '<p>' +
-          run.path.map((i) => districts[i].place).join(' → ') +
+          run.path.map((i) => run.sites[i].place).join(' → ') +
           '</p>',
         'К выбору героя',
         choose
@@ -302,7 +265,7 @@ function play(i) {
   const { hp, enemy, block } = game
   const played = game.play(i)
   if (!played) return
-  if (played.boosted) motion('#battleArtifact', 'boost')
+  for (const item of played.boosts) motion('#battleArtifacts-' + game.artifacts.indexOf(item), 'boost')
   const action = cardMotion(run.hero.animation, cards[played.id])
   motion('#fighter', action)
   const damage = enemy - game.enemy

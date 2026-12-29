@@ -31,6 +31,10 @@
 #plant.boss {
   height: min(55%, 33vw);
 }
+#plant.elite {
+  height: min(52%, 31vw);
+  filter: drop-shadow(0 0 9px #ff964ec9);
+}
 .stalk {
   transform-origin: 138px 215px;
   animation: sway 1.6s ease-in-out infinite alternate;
@@ -132,6 +136,9 @@
   }
   #plant.boss {
     height: min(47%, 37vw);
+  }
+  #plant.elite {
+    height: min(45%, 36vw);
   }
 }
 .impact {

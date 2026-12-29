@@ -123,7 +123,28 @@ function gardener(sprite) {
   </svg>`
 }
 
-function plantArt(i) {
+function plantCrest(kind) {
+  if (kind === 'elite') {
+    return `<g fill="#f3c678">
+      <path d="M66 31Q43 30 43 7q8 12 26 11Zm25-5q22-4 30-22 3 26-18 34Z"/>
+      <path fill="#9d522c" d="M45 42q19-27 53-18l20 13-27-4-10 13-11-8Z"/>
+      <path d="M48 38q24-27 56-9l7 6q-31-10-63 3Z"/>
+      <path fill="#ff553b" d="m75 21 9 8-5 12-10-9Z"/>
+      <path stroke="#fff4b0" stroke-width="2" d="m74 30 2-4"/>
+    </g>`
+  }
+  if (kind === 'boss') {
+    return `<g fill="#ffcf4f" transform="rotate(-7 71 30)">
+      <path d="m45 35-8-26 20 9L68 0l12 17 20-10-7 26Z"/>
+      <path d="M43 32q23-9 53-3l-1 7q-25-6-51 3Z"/>
+      <path fill="#ff4c54" d="m68 9 8 10-7 8-8-8Z"/>
+      <circle cx="37" cy="8" r="4"/><circle cx="100" cy="7" r="4"/>
+    </g>`
+  }
+  return ''
+}
+
+function plantArt(i, kind) {
   const count = [10, 7, 9, 5, 8, 12][i]
   const petals = Array.from(
     { length: count },
@@ -164,6 +185,7 @@ function plantArt(i) {
           <path fill="url(#petal)" d="M28 126q47 10 106-31 16 20-23 40-48 21-83-9Z"/>
         </g>
         <path stroke="#ffe292" stroke-width="5" d="M54 46l4-2m10-6 5-1m60 23 3 3"/>
+        ${plantCrest(kind)}
       </g>
     </g>
   </g></svg>`
