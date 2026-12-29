@@ -75,4 +75,4 @@ const elites = [
   enemy('Старый форт', 'Багровая пасть', 'maw', 'hunter', 53, 10),
 ]
 const hideouts = ['Тайник садовника', 'Потайной грот', 'Лунный погреб', 'Кладовая фей']
-const finalBoss = { ...enemy('Оранжерея', 'Алый зев', 'sovereign', 'boss', 80, 10, 7), kind: 'boss' }
+const finalBoss = { ...enemy('Оранжерея', 'Алый зев', 'sovereign', 'boss', 300, 10, 7), kind: 'boss' }

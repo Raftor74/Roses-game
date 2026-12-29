@@ -1,7 +1,0 @@
-#!/bin/sh
-set -eu
-cd "$(dirname "$0")"
-if [ -d .git-local ]; then
-  exec git --git-dir=.git-local --work-tree=. "$@"
-fi
-exec git "$@"
