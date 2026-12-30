@@ -1,3 +1,9 @@
+import type { Battle } from '../game/battle.ts'
+import { roomTypes, roster } from '../game/content.ts'
+import { $, icon, show } from './dom.ts'
+import { impact, motion, popup } from './effects.ts'
+import { enemyArt, enemyModels, enemySprite, type Point } from './enemies.ts'
+
 const habits = {
   hunter: 'Чередует быстрые и сильные удары. При низком здоровье на серию атак отвечает ударом с блоком.',
   warden: 'Обычно начинает с удара под защитой. Под натиском может уйти в оборону, затем бьёт в полную силу.',
@@ -10,10 +16,9 @@ const moves = [
   { type: 'attack', icon: 'sword', label: 'Атака' },
   { type: 'block', icon: 'shield', label: 'Блок' },
   { type: 'heal', icon: 'heal', label: 'Лечение' },
-]
+] as const
 
-function openBestiary() {
-  const roster = [...districts, ...elites, finalBoss]
+export function openBestiary() {
   let page = 0
   show('Бестиарий', `
     <div class="specimenView">
@@ -21,12 +26,11 @@ function openBestiary() {
       <div id="specimen"></div>
       <button id="nextEnemy" aria-label="Следующий враг">${icon('arrow')}</button>
     </div>
-    <div id="entry" aria-live="polite" aria-atomic="true"></div>`, 'К карте')
-  modal.classList.add('bestiary')
-  function browse(step) {
+    <div id="entry" aria-live="polite" aria-atomic="true"></div>`, { label: 'К карте', view: 'bestiary' })
+  function browse(step: number) {
     page = (page + step + roster.length) % roster.length
-    const site = roster[page]
-    const kind = site.kind || (elites.includes(site) ? 'elite' : 'fight')
+    const site = roster[page]!
+    const { kind } = site
     $('#specimen').className = 'is-' + site.skin
     $('#specimen').innerHTML = enemyArt(site, 'sample')
     $('#entry').innerHTML = `
@@ -38,30 +42,28 @@ function openBestiary() {
   }
   $('#prevEnemy').onclick = () => browse(-1)
   $('#nextEnemy').onclick = () => browse(1)
+  $('dialog').onkeydown = (event) => {
+    if (event.key === 'ArrowLeft') browse(-1)
+    if (event.key === 'ArrowRight') browse(1)
+  }
   browse(0)
 }
 
-document.addEventListener('keydown', (event) => {
-  if (!modal.open || !modal.classList.contains('bestiary')) return
-  if (event.key === 'ArrowLeft') $('#prevEnemy').click()
-  if (event.key === 'ArrowRight') $('#nextEnemy').click()
-})
-
-function renderEnemy() {
+export function renderEnemy(game: Battle) {
   const { intent, enemyBlock, site } = game
   const armor = $('#foeArmor')
   armor.innerHTML = enemyBlock ? icon('shield') + enemyBlock : ''
   armor.title = 'Действующий блок врага · ' + enemyBlock
   armor.setAttribute('aria-label', armor.title)
   $('#plant').classList.toggle('shielded', enemyBlock > 0)
-  const button = $('#intent')
+  const button = $<HTMLButtonElement>('#intent')
   button.hidden = game.over
   button.disabled = game.over || game.busy
   const effects = moves.filter(({ type }) => intent[type])
   const label = effects.map(({ type, label }) => label + ' ' + intent[type]).join(' · ')
   if (button.dataset.label === label) return
   button.dataset.label = label
-  button.dataset.main = effects[0].type
+  button.dataset.main = effects[0]?.type ?? ''
   button.title = 'Намерение · ' + label + ' — узнать тактику'
   button.setAttribute('aria-label', site.name + ' · ' + button.title)
   button.innerHTML = effects.map(({ type, icon: symbol, label }) =>
@@ -69,7 +71,7 @@ function renderEnemy() {
   ).join('')
 }
 
-function inspectEnemy() {
+export function inspectEnemy(game: Battle) {
   const { site, intent, enemyBlock, block } = game
   const lines = []
   if (intent.attack) {
@@ -86,13 +88,13 @@ function inspectEnemy() {
     </div>
     <div class="lootType">Ближайший ход</div>
     <div class="forecast">${lines.map((text) => '<div>' + text + '</div>').join('')}</div>
-  `, 'К бою')
+  `, { label: 'К бою' })
 }
 
 const enemyContact = 460
 
 // Use the actors' stationary layout boxes, even when a card animation is being interrupted.
-function shootSeed({ mouth, color }) {
+function shootSeed(mouth: Point, color: string, fire: boolean) {
   const from = $('#plant')
   const to = $('#fighter')
   const x = from.offsetLeft + from.offsetWidth * (mouth[0] / 500 - 0.5)
@@ -100,7 +102,7 @@ function shootSeed({ mouth, color }) {
   const dx = to.offsetLeft - x
   const dy = to.offsetTop + to.offsetHeight * 0.42 - y
   const seed = document.createElement('span')
-  seed.className = game.site.kind === 'boss' ? 'seed fire' : 'seed'
+  seed.className = fire ? 'seed fire' : 'seed'
   seed.style.color = color
   seed.style.left = x + 'px'
   seed.style.top = y + 'px'
@@ -129,9 +131,8 @@ function blossom() {
   setTimeout(() => petals.remove(), 1050)
 }
 
-function enemyTurn() {
+export function enemyTurn(game: Battle, render: () => void) {
   if (game.busy || game.over) return
-  $('#fighter').stopPass?.()
   game.busy = true
   render()
   const { attack, heal } = game.intent
@@ -142,10 +143,14 @@ function enemyTurn() {
   const fiery = game.site.kind === 'boss' && attack > game.site.power
   const action = fiery ? 'spit' : model.action
   motion('#plant', attack ? action : heal ? 'restore' : 'guard')
-  if (attack && action === 'spit' && !reduced) shootSeed(model)
+  if (attack && action === 'spit' && !reduced && model.mouth) {
+    shootSeed(model.mouth, model.color, fiery)
+  }
 
   setTimeout(() => {
-    const { damage, block, restored } = game.nextTurn()
+    const outcome = game.nextTurn()
+    if (!outcome) return
+    const { damage, block, restored } = outcome
     if (attack) {
       if (damage) impact('hero')
       motion('#fighter', !game.hp ? 'fallen' : damage ? 'hurt' : 'guard')
@@ -160,6 +165,5 @@ function enemyTurn() {
     if (gains.length) popup('enemy', gains.join(' · '), restored ? '#bcffae' : '#a9efff')
     $('#intent').classList.remove('attacking')
     render()
-    if (game.over) result()
   }, reduced ? 0 : enemyContact)
 }

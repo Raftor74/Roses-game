@@ -1,4 +1,6 @@
-function cardMotion(hero, card) {
+import type { Card, Hero } from '../game/content.ts'
+
+export function cardMotion(hero: Hero['animation'], card: Card) {
   if (card.type === 'defense') return 'guard'
   if (card.type === 'heal') return 'restore'
   if (hero === 'igor') return card.cost === 2 ? 'rush' : 'pass'
@@ -6,15 +8,15 @@ function cardMotion(hero, card) {
 }
 
 // Build the SVG clips once per fighter and reuse the same source image for each limb.
-function spriteLayers(prefix, paths) {
+function spriteLayers<T extends string>(prefix: string, paths: Record<T, string>) {
   const clips = Object.entries(paths)
     .map(([id, path]) => `<clipPath id="${prefix}-${id}"><path d="${path}"/></clipPath>`)
     .join('')
-  const layer = (id) => `<use href="#${prefix}Art" clip-path="url(#${prefix}-${id})"/>`
+  const layer = (id: T) => `<use href="#${prefix}Art" clip-path="url(#${prefix}-${id})"/>`
   return { clips, layer }
 }
 
-function footballPlayer(sprite) {
+function footballPlayer(sprite: string) {
   // Distances are in one-third pixels of the 2048px source.
   const parts = {
     shoulder: 'M215 205Q221 169 239 164Q269 171 271 209L266 228Q245 212 223 211Z',
@@ -88,13 +90,13 @@ function footballPlayer(sprite) {
 }
 
 // The original 2048px drawing is shared by all joints. Coordinates are at 1:3 scale.
-function heroArt({ animation, sprite }) {
+export function heroArt({ animation, sprite }: Hero) {
   if (animation === 'igor') return footballPlayer(sprite)
   if (animation === 'basic') return `<img src="${sprite}" class="basicSprite" alt="">`
   return gardener(sprite)
 }
 
-function gardener(sprite) {
+function gardener(sprite: string) {
   const pieces = {
     cape: 'M56 505V182H251L205 337 192 423 176 482Z',
     legs: 'M165 337H201V427H249V345H432V542L518 675H104L143 500 168 467 172 421Z',

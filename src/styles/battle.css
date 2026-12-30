@@ -1,43 +1,3 @@
-* {
-  box-sizing: border-box;
-}
-:root {
-  color: #fff4d6;
-  background: #071e20;
-  font: 16px Arial, sans-serif;
-  --gold: #ffda8b;
-  --rim: #be985b;
-}
-body,
-h2 {
-  margin: 0;
-}
-button {
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  background: none;
-  border: 0;
-  padding: 0;
-  touch-action: manipulation;
-}
-button:disabled {
-  cursor: default;
-}
-button:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 4px;
-}
-svg {
-  width: 1.28em;
-  height: 1.28em;
-  vertical-align: middle;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 main {
   position: relative;
   height: 100dvh;
@@ -50,7 +10,7 @@ main {
   position: absolute;
   inset: 0 0 14%;
   background: linear-gradient(#04181be6, transparent 20%, transparent 69%, #071e20 99%),
-    url(../square.png) center/100% 100%;
+    url(../../assets/square.png) center/100% 100%;
 }
 header,
 nav,
@@ -156,12 +116,11 @@ nav button:hover,
   inset: 2px;
   border-radius: inherit;
   background: linear-gradient(transparent, #0003),
-    linear-gradient(to right, #6ac96c var(--fill), transparent var(--fill));
+    linear-gradient(to right, var(--health-color, #6ac96c) var(--fill), transparent var(--fill));
   z-index: -1;
 }
-#foe:before {
-  background: linear-gradient(transparent, #0003),
-    linear-gradient(to right, #e55046 var(--fill), transparent var(--fill));
+#foe {
+  --health-color: #e55046;
 }
 #armor {
   color: #adf1ff;
@@ -169,8 +128,10 @@ nav button:hover,
 }
 .popup {
   top: 57%;
-  font: bold 2em Georgia;
-  text-shadow: 0 2px 4px #000;
+  font: bold clamp(16px, 2.1vw, 32px) Georgia;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 2px 3px #000, 0 0 5px #000, 0 0 12px #100803;
   animation: float 0.86s ease-out forwards;
 }
 @keyframes float {
@@ -245,7 +206,7 @@ nav button:hover,
   inset: 4% 5% 34%;
   border-radius: 7% 7% 0 0;
   border: 1px solid var(--gold);
-  background: url(../cards.png) var(--pos) center/300% 100%;
+  background: url(../../assets/cards.png) var(--pos) center/300% 100%;
 }
 .card strong {
   position: absolute;
@@ -297,10 +258,10 @@ nav button:hover,
 }
 .energy,
 #end {
-  top: 35%;
   font-size: clamp(13px, 1.25vw, 22px);
 }
 .energy {
+  top: 35%;
   left: 10%;
   text-align: center;
   color: var(--gold);
@@ -400,7 +361,7 @@ form {
     top: 29%;
   }
 }
-@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
+@media (max-aspect-ratio: 6/5) {
   main {
     min-height: 660px;
     max-width: 86dvh;
@@ -422,7 +383,8 @@ form {
   }
   .place {
     top: 14%;
-    font-size: 12px;
+    font-size: 11px;
+    white-space: nowrap;
     padding: 0.4em 0.8em;
   }
   .unit {
@@ -458,7 +420,6 @@ form {
   #end {
     top: auto;
     bottom: 3%;
-    font-size: 14px;
   }
   .energy {
     left: 12%;
@@ -471,6 +432,7 @@ form {
   #end {
     left: 50%;
     width: 52%;
+    font-size: 14px;
     padding: 0.85em 0.2em;
   }
   .pile {
@@ -543,5 +505,13 @@ form {
   }
   #turn {
     font-size: 10px;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (max-width: 820px) {
+  .place {
+    left: 54%;
+    max-width: 38%;
+    font-size: 11px;
+    text-align: center;
   }
 }

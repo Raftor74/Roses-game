@@ -1,6 +1,25 @@
+import type { Enemy } from '../game/content.ts'
+
+type Joint = [x: number, y: number, cut: string, overlap: number | string]
+export type Point = [x: number, y: number]
+
+interface EnemyModel {
+  action: 'reap' | 'spit' | 'ram' | 'leap' | 'dive'
+  color: string
+  mouth?: Point
+  head: Joint
+  jaw?: Joint
+  claw?: Joint
+  tail?: Joint
+  wing?: Joint
+  shield?: Joint
+  hand?: Joint
+  cape?: Joint
+}
+
 // Each joint has a pivot (x, y), a cut and an overlap at the socket (radius
 // or outline). Coordinates are in the same 500-unit square as the artwork.
-const enemyModels = {
+export const enemyModels: Record<Enemy['skin'], EnemyModel> = {
   rose: {
     action: 'reap', color: '#ff6850',
     head: [278, 144, 'M66 0H366V143L322 139 301 121 279 134 251 139 266 174 240 175 232 184 224 198 178 199 143 185 131 166H60Z', 35],
@@ -111,35 +130,37 @@ const enemyModels = {
   },
 }
 
-function enemySprite(site) {
-  return 'assets/enemies/' + site.skin + '.png'
+declare const ENEMY_FORMAT: 'png' | 'webp'
+
+export function enemySprite(site: Enemy) {
+  const format = typeof ENEMY_FORMAT === 'undefined' ? 'png' : ENEMY_FORMAT
+  return `assets/enemies/${site.skin}.${format}`
 }
 
-function enemyArt(site, id = 'beast') {
+export function enemyArt(site: Enemy, id = 'beast') {
   const { action, color, mouth, ...parts } = enemyModels[site.skin]
-  const socket = ([x, y, , overlap]) => typeof overlap === 'number'
+  const socket = ([x, y, , overlap]: Joint) => typeof overlap === 'number'
     ? `<circle cx="${x}" cy="${y}" r="${overlap}"/>`
     : `<path d="${overlap}"/>`
-  const clip = (name, path) => `<clipPath id="${id}-${name}">
+  const clip = (name: string, path: string) => `<clipPath id="${id}-${name}">
     <path d="${path}" clip-rule="evenodd"/></clipPath>`
   // The jaw rides with the skull. All other joints are relative to the body.
-  const pieces = Object.keys(parts).filter((name) => name !== 'jaw')
-  const outside = 'M0 0H500V500H0Z' + pieces.map((name) => parts[name][2]).join('')
+  const pieces = Object.entries<Joint>(parts).filter(([name]) => name !== 'jaw')
+  const outside = 'M0 0H500V500H0Z' + pieces.map(([, joint]) => joint[2]).join('')
   // Keep the joint overlaps separate from the even-odd cuts in the base.
   const clips = [
     clip('body', outside),
-    `<clipPath id="${id}-sockets">${pieces.map((name) => socket(parts[name])).join('')}</clipPath>`,
+    `<clipPath id="${id}-sockets">${pieces.map(([, joint]) => socket(joint)).join('')}</clipPath>`,
   ]
-  const layer = (name) => `<use href="#${id}Art" clip-path="url(#${id}-${name})"/>`
-  function limb(name) {
-    const [x, y, path] = parts[name]
-    const hinged = name === 'head' && parts.jaw
-    clips.push(clip(name, hinged ? path + parts.jaw[2] : path))
-    if (hinged) clips.push(`<clipPath id="${id}-hinge">${socket(parts.jaw)}</clipPath>`)
+  const layer = (name: string) => `<use href="#${id}Art" clip-path="url(#${id}-${name})"/>`
+  function limb(name: string, [x, y, path]: Joint): string {
+    const jaw = name === 'head' ? parts.jaw : undefined
+    clips.push(clip(name, jaw ? path + jaw[2] : path))
+    if (jaw) clips.push(`<clipPath id="${id}-hinge">${socket(jaw)}</clipPath>`)
     return `<g class="beast-${name}" style="transform-origin:${x}px ${y}px">
-      <g class="idle">${layer(name)}${hinged ? layer('hinge') + limb('jaw') : ''}</g></g>`
+      <g class="idle">${layer(name)}${jaw ? layer('hinge') + limb('jaw', jaw) : ''}</g></g>`
   }
-  const moving = pieces.map(limb).join('')
+  const moving = pieces.map(([name, joint]) => limb(name, joint)).join('')
   return `<svg viewBox="0 0 500 500" aria-hidden="true">
     <defs>
       <image id="${id}Art" width="500" height="500" href="${enemySprite(site)}"/>

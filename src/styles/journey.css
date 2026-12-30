@@ -1,6 +1,3 @@
-[hidden] {
-  display: none !important;
-}
 .screen {
   min-height: 100dvh;
   padding: 32px 12px;
@@ -9,7 +6,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(#04181bd9, #0d292862 44%, #041819f5), url(../square.png) center/cover;
+  background: linear-gradient(#04181bd9, #0d292862 44%, #041819f5), url(../../assets/square.png) center/cover;
   text-shadow: 0 2px 6px #041614;
 }
 .eyebrow {
@@ -126,12 +123,6 @@
   transform: translateY(-7px);
   box-shadow: 0 0 24px #ffd77d80;
 }
-@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
-  .place {
-    font-size: 11px;
-    white-space: nowrap;
-  }
-}
 @media (max-width: 550px) {
   .screen {
     padding: 20px 6px;
@@ -155,14 +146,6 @@
   }
   .eyebrow {
     letter-spacing: 0.1em;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *:before,
-  *:after {
-    animation: none !important;
-    transition: none !important;
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {
@@ -212,7 +195,7 @@
 }
 /* The atlas has two shallow rows of relics above a taller row of card art. */
 .relicIcon.found {
-  background: url(../treasures.png) var(--x) var(--y) / 304% 332%;
+  background: url(../../assets/treasures.png) var(--x) var(--y) / 304% 332%;
 }
 .artifacts {
   display: flex;
@@ -359,10 +342,10 @@
   border-color: #ffea96;
 }
 .rareCard .art {
-  background: url(../treasures.png) var(--x) 99.5% / 304% 262%;
+  background: url(../../assets/treasures.png) var(--x) 99.5% / 304% 262%;
 }
 .newCard .art {
-  background: url(../rewards.png) var(--x) var(--y) / 300% 300%;
+  background: url(../../assets/rewards.png) var(--x) var(--y) / 300% 300%;
 }
 .newCard strong {
   font-size: 11.4cqw;
@@ -396,8 +379,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.deckView .card {
-  width: var(--card-width);
+.deckView .card,
+#options .card {
+  width: var(--card-width, 100%);
   height: auto;
   margin: 0;
   transform: none;
@@ -446,12 +430,6 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-}
-#options .card {
-  width: 100%;
-  height: auto;
-  transform: none;
-  margin: 0;
 }
 #options .card:hover {
   transform: translateY(-5px);
@@ -545,11 +523,5 @@
   #battleArtifacts {
     --slot: clamp(23px, 5vw, 36px);
     gap: 3px;
-  }
-  .place {
-    left: 54%;
-    max-width: 38%;
-    font-size: 11px;
-    text-align: center;
   }
 }

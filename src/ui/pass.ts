@@ -1,3 +1,5 @@
+import { $ } from './dom.ts'
+
 // Quarterback motion in the source illustration's 682.667-unit coordinate system.
 // Time, elbow x/y, forearm direction, wrist rotation, torso lean, lead arm.
 const passKeys = [
@@ -12,18 +14,24 @@ const passKeys = [
   [590, 316, 258, 49, 46, 6, -55],
   [720, 245, 285, 51, 16, 2, -20],
   [840, 217, 287, 66, 0, 0, 0],
-]
+] as const
 const releaseMs = 445
 const contactMs = 795
 const passDuration = 915
 const rad = Math.PI / 180
 
-function passPose(time) {
+function passPose(time: number) {
   const end = passKeys.findIndex((key) => key[0] >= time)
-  const b = passKeys[end < 0 ? passKeys.length - 1 : end]
-  const a = passKeys[end > 0 ? end - 1 : 0]
+  const b = passKeys[end] ?? passKeys.at(-1)!
+  const a = passKeys[end - 1] ?? b
   const t = end > 0 ? (time - a[0]) / (b[0] - a[0]) : 1
-  const [, x, y, angle, wrist, lean, lead] = b.map((v, i) => a[i] + (v - a[i]) * t)
+  const between = (i: 1 | 2 | 3 | 4 | 5 | 6) => a[i] + (b[i] - a[i]) * t
+  const x = between(1)
+  const y = between(2)
+  const angle = between(3)
+  const wrist = between(4)
+  const lean = between(5)
+  const lead = between(6)
   const wx = x + 57 * Math.cos(angle * rad)
   const wy = y + 57 * Math.sin(angle * rad)
   // The sleeve and the upper arm share a shoulder socket and elbow direction.
@@ -52,10 +60,10 @@ function passPose(time) {
   }
 }
 
-function passFlight(t, targetX, targetY) {
+function passFlight(t: number, targetX: number, targetY: number) {
   // The hand opens above the shoulder. The ball follows a parabola, nose along the tangent.
-  const dx = targetX - 416,
-    dy = targetY - 66
+  const dx = targetX - 416
+  const dy = targetY - 66
   const rise = 55
   const angle = Math.atan2(dy - 4 * rise * (1 - 2 * t), dx) / rad
   return {
@@ -66,66 +74,58 @@ function passFlight(t, targetX, targetY) {
   }
 }
 
-function quarterbackPass(fighter, enemy, onHit) {
-  const svg = fighter.querySelector('svg')
+const joints = ['shoulder', 'upper', 'elbow', 'forearm', 'glove', 'torso', 'lead'] as const
+
+export function quarterbackPass(fighter: HTMLElement, enemy: HTMLElement, onHit: () => void) {
+  const svg = $<SVGSVGElement>('svg', fighter)
   const fieldBox = svg.getBoundingClientRect()
   const plant = enemy.getBoundingClientRect()
   const scale = 682.667 / fieldBox.width
   const targetX = (plant.left + plant.width * 0.37 - fieldBox.left) * scale
   const targetY = (plant.top + plant.height * 0.4 - fieldBox.top) * scale
-  const nodes = {}
-  for (const name of [
-    'shoulder',
-    'upper',
-    'elbow',
-    'forearm',
-    'glove',
-    'torso',
-    'lead',
-    'ball',
-    'flight',
-    'laces',
-    'seam',
-  ]) {
-    nodes[name] = svg.querySelector('.qb-' + name)
-  }
+  const part = (name: string) => $<SVGElement>('.qb-' + name, svg)
+  const nodes = joints.map((name) => ({ name, element: part(name) }))
+  const ball = part('ball')
+  const flight = part('flight')
+  const laces = part('laces')
+  const seam = part('seam')
   const start = performance.now()
-  let frameId
+  let frameId = 0
+  let pending = true
+
   // A new card can interrupt the animation. Resolve its pending hit exactly once.
   function hit() {
-    onHit?.()
-    onHit = null
+    if (!pending) return
+    pending = false
+    onHit()
   }
+
   function stop() {
     cancelAnimationFrame(frameId)
     fighter.classList.remove('passing')
-    fighter.stopPass = null
     if (svg.isConnected) hit()
   }
-  function frame(now) {
+
+  function frame(now: number) {
     const time = Math.max(0, now - start)
     if (time >= passDuration || !svg.isConnected) return stop()
     const pose = passPose(time)
-    for (const name of ['shoulder', 'upper', 'elbow', 'forearm', 'glove', 'torso', 'lead']) {
-      nodes[name].setAttribute('transform', pose[name])
-    }
-    nodes.ball.setAttribute('opacity', pose.ball)
+    for (const { name, element } of nodes) element.setAttribute('transform', pose[name])
+    ball.setAttribute('opacity', String(pose.ball))
     if (time >= contactMs) hit()
     const flying = time >= releaseMs && time < contactMs
-    nodes.flight.setAttribute('opacity', flying ? 1 : 0)
+    flight.setAttribute('opacity', flying ? '1' : '0')
     if (flying) {
       const p = passFlight((time - releaseMs) / (contactMs - releaseMs), targetX, targetY)
-      nodes.flight.setAttribute(
-        'transform',
-        `translate(${p.x} ${p.y}) rotate(${p.angle}) translate(-50 -32)`
-      )
-      nodes.laces.setAttribute('transform', `translate(0 ${24 * Math.sin(p.spin)})`)
-      nodes.laces.setAttribute('opacity', Math.max(0, Math.cos(p.spin)))
-      nodes.seam.setAttribute('d', `M5 32 Q50 ${32 + 49 * Math.sin(p.spin)} 95 32`)
+      flight.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${p.angle}) translate(-50 -32)`)
+      laces.setAttribute('transform', `translate(0 ${24 * Math.sin(p.spin)})`)
+      laces.setAttribute('opacity', String(Math.max(0, Math.cos(p.spin))))
+      seam.setAttribute('d', `M5 32 Q50 ${32 + 49 * Math.sin(p.spin)} 95 32`)
     }
     frameId = requestAnimationFrame(frame)
   }
-  fighter.stopPass = stop
+
   fighter.classList.add('passing')
   frame(start)
+  return stop
 }

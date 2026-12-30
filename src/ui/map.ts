@@ -1,46 +1,52 @@
-function reachableRooms() {
+import { STAGES, roomTypes } from '../game/content.ts'
+import type { Journey, Site } from '../game/journey.ts'
+import { showArtifacts } from './artifacts.ts'
+import { showDeck } from './cards.ts'
+import { $, icon, screen, show } from './dom.ts'
+
+type Visit = (site: Site) => void
+
+function reachableRooms(run: Journey) {
   const reachable = new Set(run.available)
   // Rooms are stored in stage order.
   for (const site of run.sites) {
-    if (!reachable.has(site.id)) continue
-    for (const id of site.next) reachable.add(id)
+    if (!reachable.has(site)) continue
+    for (const target of site.next) reachable.add(target)
   }
   return reachable
 }
 
-function routeLines(reachable) {
-  const lines = []
+function routeLines(run: Journey, reachable: ReadonlySet<Site>) {
+  // Draw highlighted paths last at crossings.
+  const paths: Record<'missed' | 'future' | 'walked' | 'next', string[]> = {
+    missed: [], future: [], walked: [], next: [],
+  }
   for (const site of run.sites) {
-    const visited = run.path.includes(site.id)
-    for (const id of site.next) {
-      const target = run.sites[id]
+    const visited = run.path.includes(site)
+    for (const target of site.next) {
       const middle = (site.y + target.y) / 2
       const d = `M${site.x} ${site.y} C${site.x} ${middle},${target.x} ${middle},${target.x} ${target.y}`
-      let state = reachable.has(site.id) ? 'future' : 'missed'
-      if (visited && run.path.includes(id)) state = 'walked'
-      if (visited && run.available.includes(id)) state = 'next'
-      lines.push({ state, from: site.id, d })
+      let state: keyof typeof paths = reachable.has(site) ? 'future' : 'missed'
+      if (visited && run.path.includes(target)) state = 'walked'
+      if (visited && run.available.includes(target)) state = 'next'
+      paths[state].push(`<path d="${d}" data-from="${site.id}"/>`)
     }
   }
-  // Draw highlighted paths last at crossings.
-  const strokes = ['missed', 'future', 'walked', 'next'].map((state) => {
-    const paths = lines
-      .filter((line) => line.state === state)
-      .map(({ d, from }) => `<path d="${d}" data-from="${from}"/>`)
-    return `<g class="${state}">${paths.join('')}</g>`
-  })
+  const strokes = Object.entries(paths).map(([state, lines]) =>
+    `<g class="${state}">${lines.join('')}</g>`
+  )
   return `<svg class="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <g>${strokes.join('')}</g>
   </svg>`
 }
 
-function roomButton(site, reachable) {
+function roomButton(run: Journey, site: Site, reachable: ReadonlySet<Site>, visit: Visit) {
   const { id, kind, place, x, y } = site
   const type = roomTypes[kind]
-  const current = run.path.at(-1) === id
-  const open = run.available.includes(id)
-  const visited = run.path.includes(id)
-  let state = reachable.has(id) ? 'future' : 'missed'
+  const current = run.path.at(-1) === site
+  const open = run.available.includes(site)
+  const visited = run.path.includes(site)
+  let state = reachable.has(site) ? 'future' : 'missed'
   if (visited) state = current ? 'current' : 'walked'
   if (open) state = 'open'
   const node = document.createElement('button')
@@ -49,7 +55,8 @@ function roomButton(site, reachable) {
   node.style.setProperty('--y', y + '%')
   node.disabled = !open
   const caption = current ? 'Вы здесь' : visited ? 'Пройдено' : type.reward
-  node.title = [place, type.label, site.name, caption].filter(Boolean).join(' · ')
+  const enemy = site.kind === 'secret' ? '' : site.name
+  node.title = [place, type.label, enemy, caption].filter(Boolean).join(' · ')
   node.setAttribute('aria-label', node.title)
   if (current) node.setAttribute('aria-current', 'step')
   const art = current ? `<img alt="" src="${run.hero.portrait}">` : icon('room-' + kind)
@@ -57,20 +64,19 @@ function roomButton(site, reachable) {
     ${visited ? '<span class="tick">' + icon('check') + '</span>' : ''}
     ${open ? '<span class="roomName">' + place + '</span>' : ''}`
   if (open) {
-    const preview = (active) => {
+    const preview = (active: boolean) => {
       for (const path of document.querySelectorAll(`.roads [data-from="${id}"]`)) {
         path.classList.toggle('preview', active)
       }
     }
     node.onmouseenter = node.onfocus = () => preview(true)
     node.onmouseleave = node.onblur = () => preview(false)
-    node.onclick = () => begin(id)
+    node.onclick = () => visit(site)
   }
   return node
 }
 
-function map() {
-  game = null
+export function showMap(run: Journey, visit: Visit) {
   screen('#map')
   const { hero, hp, sites, path } = run
   $('#status').innerHTML = `<img src="${hero.portrait}" alt="">
@@ -82,13 +88,15 @@ function map() {
   showArtifacts('#mapArtifacts', run.artifacts)
   $('#collection').innerHTML = `${icon('pile')}<span>Колода</span><b>${run.deck.length}</b>`
   $('#collection').setAttribute('aria-label', 'Колода · ' + run.deck.length)
+  $('#collection').onclick = () => showDeck('Ваша колода', run.deck, run.artifacts)
+  $('#guide').onclick = showGuide
   const stage = path.length + 1
   const prompt = stage === STAGES ? 'Финальный бой' : 'Выберите путь'
   $('#step').textContent = `Этап ${stage} из ${STAGES} · ${prompt}`
   const paths = $('#paths')
-  const reachable = reachableRooms()
-  paths.innerHTML = routeLines(reachable)
-  for (const site of sites) paths.append(roomButton(site, reachable))
+  const reachable = reachableRooms(run)
+  paths.innerHTML = routeLines(run, reachable)
+  for (const site of sites) paths.append(roomButton(run, site, reachable, visit))
   $('#legend').innerHTML = Object.entries(roomTypes)
     .map(([kind, type]) => {
       const label = kind === 'secret' ? 'Тайник' : type.label

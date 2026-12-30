@@ -1,18 +1,13 @@
 .actor {
   position: absolute;
   bottom: 28%;
-  height: min(48%, 29vw);
-  aspect-ratio: 260/230;
+  aspect-ratio: 1;
   transform: translateX(-50%);
   pointer-events: none;
 }
 .actor:before {
   content: '';
   position: absolute;
-  bottom: 1%;
-  left: 10%;
-  width: 80%;
-  height: 10%;
   background: #162412a6;
   filter: blur(4px);
   border-radius: 50%;
@@ -65,12 +60,6 @@
     rotate: 15deg;
   }
 }
-@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
-  .actor {
-    bottom: 24%;
-    height: min(43%, 35vw);
-  }
-}
 .impact {
   position: absolute;
   top: 44%;
@@ -102,20 +91,27 @@
   }
 }
 
-/* Shared fighter sizing and movement */
-/* Tanya's joints use the same local coordinates as the SVG clipping paths. */
 #fighter {
   height: min(55%, 33vw);
-  aspect-ratio: 1;
-}
-#fighter:is(.is-tanya, .is-basic) {
   --reach: clamp(30vw, calc(58vw - 33vh), 43vw);
 }
-#fighter:is(.is-tanya, .is-basic):before {
+#fighter:before {
+  bottom: 1%;
   left: 25%;
   width: 48%;
   height: 6%;
 }
+[data-motion='guard'] :is(.t-guard, .i-wall) {
+  animation: barrier 0.65s ease;
+}
+[data-motion='hurt'] :is(.t-body, .i-body) {
+  animation: recoil 0.4s ease;
+}
+[data-motion='fallen'] :is(.t-body, .i-body) {
+  animation: bow 0.55s ease forwards;
+}
+
+/* Tanya's joints use the same local coordinates as the SVG clipping paths. */
 .t-body {
   transform-origin: 330px 362px;
   animation: breathe 3s ease-in-out infinite alternate;
@@ -212,17 +208,8 @@
 [data-motion='guard'] .t-arm {
   animation: parry 0.65s ease;
 }
-[data-motion='guard'] .t-guard {
-  animation: barrier 0.65s ease;
-}
-[data-motion='hurt'] .t-body {
-  animation: recoil 0.4s ease;
-}
 [data-motion='restore'] .t-arm {
   animation: parry 0.7s ease;
-}
-[data-motion='fallen'] .t-body {
-  animation: bow 0.55s ease forwards;
 }
 #fighter.victory .t-salute {
   transform-origin: 424px 291px;
@@ -255,14 +242,6 @@
     transform: rotate(-54deg);
   }
 }
-@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
-  #fighter {
-    height: min(48%, 40vw);
-  }
-  #fighter:is(.is-tanya, .is-basic) {
-    --reach: 31vw;
-  }
-}
 #fighter:is(.is-tanya, .is-basic)[data-motion='slash']
   ~ #plant:is([data-motion='hurt'], [data-motion='fallen']),
 #fighter:is(.is-tanya, .is-basic)[data-motion='slash'] ~ .impact.enemy {
@@ -276,7 +255,6 @@
 #fighter.is-igor:before {
   left: 23%;
   width: 50%;
-  height: 6%;
 }
 .i-body {
   transform-origin: 322px 359px;
@@ -324,9 +302,6 @@
 [data-motion='guard'] .i-block {
   animation: brace 0.65s ease;
 }
-[data-motion='guard'] .i-wall {
-  animation: barrier 0.65s ease;
-}
 [data-motion='guard'] .i-throw,
 [data-motion='restore'] .i-throw {
   animation: tuck 0.7s ease;
@@ -347,12 +322,6 @@
     transform: rotate(-51deg);
   }
 }
-[data-motion='hurt'] .i-body {
-  animation: recoil 0.4s ease;
-}
-[data-motion='fallen'] .i-body {
-  animation: bow 0.55s ease forwards;
-}
 #fighter.victory .i-salute {
   animation: celebrate 0.43s 0.65s ease forwards;
 }
@@ -369,13 +338,8 @@
     transform: rotate(-82deg);
   }
 }
-@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
-  #fighter.is-igor {
-    --reach: 31cqw;
-  }
-}
 
-/* One transparent PNG is enough for the default character. */
+/* One transparent sprite is enough for the default character. */
 .basicSprite {
   position: relative;
   width: 100%;
@@ -395,5 +359,18 @@
 @keyframes basicVictory {
   50% {
     transform: translateY(-9%);
+  }
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .actor {
+    bottom: 24%;
+  }
+  #fighter {
+    height: min(48%, 40vw);
+    --reach: 31vw;
+  }
+  #fighter.is-igor {
+    --reach: 31cqw;
   }
 }

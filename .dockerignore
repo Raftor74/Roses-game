@@ -1,0 +1,9 @@
+*
+!assets/
+!httpd.conf
+!index.html
+!package.json
+!package-lock.json
+!src/
+!tools/
+!tsconfig.json

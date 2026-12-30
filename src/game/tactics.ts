@@ -1,8 +1,27 @@
-// Plan once between hands. Only the result of the previous exchange is visible to the enemy.
-function planEnemyMove(battle, parried = false) {
-  const { site, enemy, hp, turn, pressure, intent: last, healsLeft } = battle
+import type { Enemy } from './content.ts'
+
+export interface Intent {
+  readonly attack: number
+  readonly block: number
+  readonly heal: number
+}
+
+interface Situation {
+  site: Enemy
+  enemy: number
+  hp: number
+  pressure: number
+  healsLeft: number
+}
+
+function move(attack: number, block = 0, heal = 0): Intent {
+  return Object.freeze({ attack, block, heal })
+}
+
+// Decide once before the deal. Only the previous exchange is visible to the enemy.
+export function planEnemyMove(battle: Situation, last?: Intent, parried = false): Intent {
+  const { site, enemy, hp, pressure, healsLeft } = battle
   const { power, tactic, heal } = site
-  const move = (attack, block = 0, heal = 0) => Object.freeze({ attack, block, heal })
   const guard = Math.round(power * 0.6)
   const boss = tactic === 'boss'
   const counter = () => move(power - (boss ? 1 : 2), guard)
@@ -12,7 +31,7 @@ function planEnemyMove(battle, parried = false) {
   // The hero can still foil a finishing blow by healing or playing a shield.
   if (hp <= power) return move(power)
   if (hp <= heavy && canHitHard) return move(heavy)
-  if (turn === 1) return tactic === 'warden' ? counter() : move(power)
+  if (!last) return tactic === 'warden' ? counter() : move(power)
 
   const wounded = enemy <= site.hp * 0.65
   const underFire = pressure >= Math.min(16, 2 * power)

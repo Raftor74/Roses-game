@@ -11,17 +11,17 @@
   background:
     linear-gradient(#02171bed, #03262a36 19%, #0523221f 65%, #04191a66 82%, #021516f5),
     radial-gradient(ellipse at center, #07272540 36%, transparent 75%),
-    url(../rosenwald.png) center / cover;
+    url(../../assets/rosenwald.png) center / cover;
   text-shadow: 0 2px 6px #001312, 0 1px 3px #001312;
   color: #fff4d6;
 }
 .mapTop,
 .mapBottom {
   width: min(100%, 1580px);
-  align-items: center;
 }
 .mapTop {
   display: grid;
+  align-items: center;
   grid-template-columns: 1fr auto 1fr;
 }
 #status,
