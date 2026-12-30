@@ -13,10 +13,13 @@ export function screen(selector: '#choose' | '#map' | 'main') {
   for (const id of ['#choose', '#map', 'main']) $(id).hidden = id !== selector
 }
 
-interface DialogOptions {
+interface DialogButton {
   label?: string
   action?: () => void
-  cancel?: boolean
+}
+
+interface DialogOptions extends DialogButton {
+  cancel?: DialogButton
   required?: boolean
   view?: 'reward' | 'treasure' | 'deckView' | 'bestiary'
 }
@@ -29,9 +32,12 @@ export function show(title: string, html: string, options: DialogOptions = {}) {
   $('#dialogTitle').textContent = title
   $('#info').innerHTML = html
   const accept = button('#accept')
-  accept.hidden = options.view === 'reward'
   accept.textContent = options.label ?? 'Понятно'
   accept.onclick = options.action ?? null
-  $('#cancel').hidden = !options.cancel
+  const cancel = button('#cancel')
+  cancel.hidden = !options.cancel
+  cancel.textContent = options.cancel?.label ?? 'Назад'
+  cancel.onclick = options.cancel?.action ?? null
+  modal.scrollTop = 0
   modal.showModal()
 }

@@ -1,5 +1,5 @@
-import { STAGES, treasures, type Artifact } from '../game/content.ts'
-import type { Loot } from '../game/journey.ts'
+import { treasures, type Artifact } from '../game/content.ts'
+import type { Journey, Loot } from '../game/journey.ts'
 import { cardButton, describeCard } from './cards.ts'
 import { $, show } from './dom.ts'
 
@@ -59,8 +59,8 @@ export function showArtifacts(selector: '#mapArtifacts' | '#battleArtifacts', it
     tray.append(button)
   }
   if (selector === '#mapArtifacts') {
-    // At most one extra artifact per stage before the final boss.
-    for (let i = items.length; i < STAGES; i++) {
+    // The starting item has its own slot alongside the six unique treasures.
+    for (let i = items.length; i < 1 + treasures.length; i++) {
       const slot = document.createElement('span')
       slot.className = 'emptyRelic'
       slot.setAttribute('aria-hidden', 'true')
@@ -69,22 +69,26 @@ export function showArtifacts(selector: '#mapArtifacts' | '#battleArtifacts', it
   }
 }
 
-export function showTreasure(place: string, loot: Loot, artifacts: readonly Artifact[]) {
-  const options = { label: 'К карте', view: 'treasure' } as const
+export function showTreasure(place: string, loot: Loot, run: Journey, map: () => void) {
   if ('artifact' in loot) {
+    map()
     const item = loot.artifact
     show(place, `
       <div class="lootType">Новый артефакт</div>
       <div id="lootArt">${relicIcon(item)}</div>
       <strong>${item.name}</strong><div>${effect(item)}</div>
-      <small>Артефакт уже действует.</small>`, options)
+      <small>Артефакт уже действует.</small>`, { label: 'К карте', view: 'treasure' })
   } else {
-    const description = describeCard(loot.card, artifacts)
+    const description = describeCard(loot.card, run.artifacts)
     show(place, `
       <div class="lootType">Редкая карта</div>
       <div id="lootArt"></div>
       <strong>${loot.card.name}</strong><div>${description.text}</div>
-      <small>Карта добавлена в колоду и придёт в начале следующего боя.</small>`, options)
+      <small>Карту можно будет вытянуть со второго хода.</small>`, {
+      view: 'treasure', required: true, label: 'Взять карту',
+      action: () => { if (run.takeReward(loot.card)) map() },
+      cancel: { label: 'Не брать карту', action: () => { if (run.skipReward()) map() } },
+    })
     $('#lootArt').append(cardButton(loot.card, description, true))
   }
 }

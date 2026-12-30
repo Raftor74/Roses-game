@@ -86,18 +86,27 @@
       <div class="eyebrow">✦　Розенвальд　✦</div>
       <h2>Шипы и лепестки</h2>
       <p>Выберите своего героя</p>
-      <div id="portraits"></div>
+      <div id="heroPicker" role="group" aria-label="Выбор героя">
+        <button id="prevHero" class="heroArrow" aria-label="Предыдущий герой" aria-controls="portraits">
+          <svg aria-hidden="true"><use href="#arrow" /></svg>
+        </button>
+        <div id="portraits"></div>
+        <button id="nextHero" class="heroArrow" aria-label="Следующий герой" aria-controls="portraits">
+          <svg aria-hidden="true"><use href="#arrow" /></svg>
+        </button>
+        <div id="heroPages"></div>
+      </div>
     </section>
     <section id="map" aria-labelledby="city" hidden>
       <div class="mapTop">
         <div id="status"></div>
         <div class="mapTitle">
           <h2 id="city">Розенвальд</h2>
-          <div id="step" aria-live="polite"></div>
+          <button id="step" aria-live="polite" title="Показать доступные комнаты"></button>
         </div>
         <div class="mapTools">
           <button id="collection"></button>
-          <button id="bestiary" title="Бестиарий" aria-label="Бестиарий" aria-haspopup="dialog">
+          <button id="bestiary" hidden title="Бестиарий" aria-label="Бестиарий" aria-haspopup="dialog">
             <svg aria-hidden="true"><use href="#book" /></svg><span>Бестиарий</span>
           </button>
           <button id="guide" title="Как пройти карту" aria-label="Как пройти карту">
@@ -108,7 +117,9 @@
           </button>
         </div>
       </div>
-      <div id="paths" role="group" aria-label="Выберите следующую локацию"></div>
+      <div id="route" tabindex="0" role="region" aria-label="Маршрут похода">
+        <div id="paths" role="group" aria-label="Выберите следующую локацию"></div>
+      </div>
       <div class="mapBottom">
         <div class="satchel">
           <span>Артефакты</span>

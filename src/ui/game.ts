@@ -2,13 +2,15 @@ import { Battle } from '../game/battle.ts'
 import { ENERGY_PER_TURN, HAND_SIZE, STAGES, roomTypes, type Hero, type Treasure } from '../game/content.ts'
 import { Journey } from '../game/journey.ts'
 import { cardMotion, heroArt } from './actors.ts'
-import { artifactLine, effect, relicIcon, showArtifacts, showTreasure } from './artifacts.ts'
+import { artifactLine, showArtifacts, showTreasure } from './artifacts.ts'
 import { cardButton, describeCard, showDeck } from './cards.ts'
 import { $, button, icon, screen, show } from './dom.ts'
-import { motion, popup, showHit } from './effects.ts'
+import { animateFlight, motion, popup, showHit } from './effects.ts'
 import { enemyArt, enemyModels } from './enemies.ts'
 import { enemyTurn, inspectEnemy, openBestiary, renderEnemy } from './enemy-ui.ts'
-import { showMap } from './map.ts'
+import { setupHeroPicker } from './heroes.ts'
+import { setupMap, showMap } from './map.ts'
+import { owlStrike } from './owl.ts'
 import { quarterbackPass } from './pass.ts'
 
 function choose() {
@@ -17,7 +19,7 @@ function choose() {
 
 function restart() {
   show('Сменить героя?', 'Весь маршрут начнётся заново.', {
-    label: 'Сменить героя', action: choose, cancel: true,
+    label: 'Сменить героя', action: choose, cancel: { label: 'Назад' },
   })
 }
 
@@ -32,32 +34,16 @@ function startJourney(hero: Hero) {
       if (visit instanceof Battle) {
         beginBattle(run, visit, map)
       } else {
-        map()
-        showTreasure(site.place, visit, run.artifacts)
+        showTreasure(site.place, visit, run, map)
       }
     })
   }
   map()
 }
 
-function portrait(hero: Hero) {
-  const element = document.createElement('button')
-  const item = hero.startingArtifact
-  element.className = 'portrait'
-  element.style.setProperty('--color', hero.color)
-  element.style.setProperty('--offset', hero.portraitOffset + '%')
-  element.innerHTML = `
-    <span class="picture"><img src="${hero.portrait}" alt=""></span>
-    <strong>${hero.name}</strong>
-    <span class="health">${icon('heart')} ${hero.maxHp} HP</span>
-    <b>${relicIcon(item)} ${item.name}</b>
-    <span class="bonus">${effect(item)}</span>`
-  element.onclick = () => startJourney(hero)
-  return element
-}
-
 export function start(heroes: readonly Hero[]) {
-  $('#portraits').replaceChildren(...heroes.map(portrait))
+  setupMap()
+  setupHeroPicker(heroes, startJourney)
   $('#bestiary').onclick = openBestiary
   $('#restartGame').onclick = restart
   document.addEventListener('keydown', (event) => {
@@ -81,7 +67,7 @@ function rules(maxHp: number) {
 <p>Доберитесь до оранжереи и победите Алого зева. После боя здоровье не восстанавливается. Лечитесь картами в бою до ${maxHp} HP.</p>
 <p>Над врагом виден его следующий ход. Он может атаковать, ставить блок, лечиться и сочетать действия. Нажмите на намерение, чтобы узнать тактику и урон с учётом вашей защиты.</p>
 <p>Щит рядом со здоровьем показывает действующий блок. Он поглощает урон до конца хода соперника. Цена карты указана рядом с молнией. Бесплатные карты можно играть без энергии.</p>
-<p>За победу выберите карту, за мини-босса вы также получите артефакт. Нажмите на артефакт, чтобы увидеть его бонус. Значения на картах уже учитывают все усиления.</p>
+<p>После победы возьмите одну карту или нажмите «Не брать карту». Новые карты можно вытянуть со второго хода. Артефакт за мини-босса останется у вас при любом выборе.</p>
 <p>Завершите ход, чтобы враг выполнил намеченные действия. Вся рука уйдёт в сброс. Вы получите ${HAND_SIZE} карт и ${ENERGY_PER_TURN} энергии. Когда колода опустеет, сброс перемешается.</p>
 <p>Клавиши 1–5 играют карты слева направо. Пробел завершает ход.</p>`
   )
@@ -89,13 +75,16 @@ function rules(maxHp: number) {
 
 function reward(run: Journey, artifact: Treasure | undefined, map: () => void) {
   show(
-    artifact ? 'Мини-босс побеждён!' : 'Район спасён!',
+    run.path.at(-1)?.kind === 'elite' ? 'Мини-босс побеждён!' : 'Район спасён!',
     `<div class="rewardHp">${icon('heart')} ${run.hp} / ${run.hero.maxHp} HP</div>
      ${artifact ? '<div class="lootType">Получен артефакт</div>' + artifactLine(artifact, true) : ''}
      <b>Выберите карту в колоду</b>
      <div id="options"></div>
-     Новая карта придёт в начале следующего боя.`,
-    { view: 'reward', required: true }
+     <small>Новые карты можно вытянуть со второго хода.</small>`,
+    {
+      view: 'reward', required: true, label: 'Не брать карту',
+      action: () => { if (run.skipReward()) map() },
+    }
   )
   for (const card of run.rewards) {
     const description = describeCard(card, run.artifacts)
@@ -166,11 +155,11 @@ function beginBattle(run: Journey, game: Battle, map: () => void) {
   $('#plant').style.setProperty('--accent', enemyModels[site.skin].color)
   $('#intent').dataset.label = ''
 
-  let stopPass: (() => void) | undefined
+  let stopFlight: (() => void) | undefined
 
-  function interruptPass() {
-    stopPass?.()
-    stopPass = undefined
+  function interruptFlight() {
+    stopFlight?.()
+    stopFlight = undefined
   }
 
   $('#rules').onclick = () => rules(game.maxHp)
@@ -178,7 +167,7 @@ function beginBattle(run: Journey, game: Battle, map: () => void) {
   $('#deck').onclick = () => showDeck('Колода', game.deck, game.artifacts)
   $('#discard').onclick = () => showDeck('Сброс', game.discard, game.artifacts)
   $('#end').onclick = () => {
-    interruptPass()
+    interruptFlight()
     enemyTurn(game, render)
   }
 
@@ -192,18 +181,19 @@ function beginBattle(run: Journey, game: Battle, map: () => void) {
     const played = game.play(i)
     if (!played) return
     for (const item of played.boosts) motion('#battleArtifacts-' + game.artifacts.indexOf(item), 'boost')
-    interruptPass()
+    interruptFlight()
     const action = cardMotion(hero.animation, played.card)
     motion('#fighter', action)
     const damage = enemy - game.enemy
     const defeated = !game.enemy
     const absorbed = enemyBlock - game.enemyBlock
     if (
-      action === 'pass' &&
+      (action === 'pass' || action === 'swoop') &&
       typeof requestAnimationFrame === 'function' &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      stopPass = quarterbackPass($('#fighter'), $('#plant'), () => showHit(damage, defeated, absorbed))
+      const flight = action === 'swoop' ? owlStrike : quarterbackPass
+      stopFlight = animateFlight($('#fighter'), $('#plant'), flight, () => showHit(damage, defeated, absorbed))
     } else if (damage || absorbed) {
       showHit(damage, defeated, absorbed)
     }
@@ -221,9 +211,9 @@ function beginBattle(run: Journey, game: Battle, map: () => void) {
 function result(run: Journey, game: Battle, map: () => void) {
   const artifact = run.complete(game)
   const won = game.hp > 0
-  const pass = $('#fighter').dataset.motion === 'pass'
+  const inFlight = $('#fighter').classList.contains('inFlight')
   if (won) $('#fighter').classList.add('victory')
-  const delay = won ? (pass ? 1450 : 1150) : 550
+  const delay = won ? (inFlight ? 1450 : 1150) : 550
   setTimeout(() => {
     if (run.rewards.length) return reward(run, artifact, map)
     const message = won

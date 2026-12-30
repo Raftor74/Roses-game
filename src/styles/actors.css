@@ -274,13 +274,13 @@
   stroke-width: 6px;
 }
 .qb-pose,
-.passing .i-body {
+.inFlight .i-body {
   display: none;
 }
-.passing .qb-pose {
+.inFlight .qb-pose {
   display: inline;
 }
-#fighter.passing {
+#fighter.inFlight {
   z-index: 1;
 }
 #fighter[data-motion='pass'].victory .i-salute {
@@ -336,6 +336,37 @@
 @keyframes cheer {
   to {
     transform: rotate(-82deg);
+  }
+}
+
+/* Polina sends the owl from her shoulder and draws her arm back as it lands. */
+.p-figure {
+  transform-origin: 50% 94%;
+  animation: basicIdle 2.8s ease-in-out infinite alternate;
+}
+.p-arm {
+  transform-origin: 643px 405px;
+}
+.owl-flight,
+.inFlight .p-perch {
+  display: none;
+}
+.inFlight .owl-flight {
+  display: inline;
+}
+.inFlight .p-arm {
+  animation: sendOwl 1.22s ease-in-out;
+}
+[data-motion='guard'] .p-arm,
+[data-motion='restore'] .p-arm {
+  animation: parry 0.65s ease;
+}
+@keyframes sendOwl {
+  20%, 46% {
+    transform: rotate(-48deg);
+  }
+  73% {
+    transform: rotate(-18deg);
   }
 }
 

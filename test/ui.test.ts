@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
-import { STAGES, roster } from '../src/game/content.ts'
+import { STAGES, roster, treasures } from '../src/game/content.ts'
 import { enemySprite } from '../src/ui/enemies.ts'
 import { loadHeroes } from '../tools/characters.ts'
 import { seedRandom } from './helpers.ts'
@@ -20,6 +20,13 @@ class TestElement {
   hidden = false
   disabled = false
   open = false
+  scrolls = 0
+  scrollWidth = 0
+  clientWidth = 0
+  scrollLeft = 0
+  tabIndex = 0
+  resize?: () => void
+  onscroll?: () => void
   isConnected = true
   children: TestElement[] = []
   attributes = new Map<string, string>()
@@ -51,6 +58,11 @@ class TestElement {
     this.onclick()
   }
   focus() {}
+  scrollTo({ left }: ScrollToOptions) {
+    this.scrollLeft = left ?? 0
+    this.onscroll?.()
+  }
+  scrollIntoView() { this.scrolls++ }
   remove() {}
   showModal() { this.open = true }
   close() { this.open = false }
@@ -63,7 +75,7 @@ class TestElement {
   }
 }
 
-function boot() {
+function boot(reducedMotion = false) {
   const elements = new Map<string, TestElement>()
   function find(selector: string): TestElement {
     const existing = elements.get(selector)
@@ -74,7 +86,9 @@ function boot() {
     return element
   }
   const document = {
-    querySelector: find,
+    querySelector: (selector: string) => selector === '.room.open'
+      ? find('#paths').children.find((room) => !room.disabled)
+      : find(selector),
     querySelectorAll: (selector: string) => selector.includes('#end') ? [find('#end')] : [],
     createElement(tag: string) {
       const element = new TestElement()
@@ -88,9 +102,14 @@ function boot() {
   runInNewContext(script, {
     document,
     Math,
+    ResizeObserver: class {
+      notify: () => void
+      constructor(notify: () => void) { this.notify = notify }
+      observe(element: TestElement) { element.resize = this.notify }
+    },
     setTimeout(callback: () => void) { timers.push(callback) },
     performance: { now: () => 0 },
-    matchMedia: () => ({ matches: false }),
+    matchMedia: () => ({ matches: reducedMotion }),
     requestAnimationFrame(callback: FrameRequestCallback) {
       frame = callback
       return 1
@@ -123,7 +142,12 @@ test('portraits and the map use relative assets and expose three starting locati
   portraits[0]!.click()
   const paths = find('#paths')
   assert.equal(paths.children.filter((button) => !button.disabled).length, 3)
-  assert.equal(find('#mapArtifacts').children.length, STAGES)
+  assert.equal(find('#mapArtifacts').children.length, treasures.length + 1)
+  assert.equal(paths.getAttribute('--stages'), String(STAGES))
+  assert.equal(find('#step').textContent, 'Этап 1 из 13 · Выберите путь')
+  assert.equal(paths.children[0]!.scrolls, 1)
+  find('#step').click()
+  assert.equal(paths.children[0]!.scrolls, 2)
   for (const [index, room] of paths.children.entries()) {
     const kind = room.innerHTML.match(/href="#room-(\w+)"/)?.[1]
     assert(kind && page.includes(`id="room-${kind}"`))
@@ -131,6 +155,40 @@ test('portraits and the map use relative assets and expose three starting locati
     assert.equal(room.getAttribute('aria-label'), room.title)
     if (kind !== 'boss') assert(paths.innerHTML.includes(`data-from="${index}"`))
   }
+})
+
+test('mobile hero selection follows swipes, buttons and rotation without starting a journey', () => {
+  const { find } = boot()
+  const track = find('#portraits')
+  const pages = find('#heroPages').children
+  assert.equal(pages.length, heroes.length)
+  track.clientWidth = 390
+  track.scrollWidth = 390 + 300 * (heroes.length - 1)
+  track.resize!()
+  assert.equal(pages[0]!.getAttribute('aria-current'), 'true')
+  track.scrollLeft = 300
+  track.onscroll!()
+  assert.equal(pages[1]!.getAttribute('aria-current'), 'true')
+  find('#prevHero').click()
+  assert.equal(track.scrollLeft, 0)
+  find('#nextHero').click()
+  assert.equal(track.scrollLeft, 300)
+  pages[2]!.click()
+  assert.equal(track.scrollLeft, 600)
+  // Browsers can scroll to a new snap point before delivering the resize.
+  track.clientWidth = 320
+  track.scrollWidth = 320 + 210 * (heroes.length - 1)
+  track.scrollLeft = 420
+  track.onscroll!()
+  track.resize!()
+  assert.equal(track.scrollLeft, 420)
+  assert.equal(pages[2]!.getAttribute('aria-current'), 'true')
+  assert.equal(track.children[0]!.tabIndex, -1)
+  assert.equal(track.children[2]!.tabIndex, 0)
+  assert(find('#map').hidden)
+  track.children[2]!.click()
+  assert(!find('#map').hidden)
+  assert(find('#status').innerHTML.includes(heroes[2]!.name))
 })
 
 test('bestiary navigation wraps around all enemies', () => {
@@ -214,14 +272,73 @@ test('Igor throws once and a second card can interrupt the pass', () => {
   assert(!hasFrame())
 })
 
-test('reward and rare cards keep their artwork when added to the deck', (t) => {
-  // This route starts at Amber, with a secret room immediately behind it.
-  seedRandom(t, 10829)
-  const { find, flushTimers } = boot()
+function startPolina({ find }: ReturnType<typeof boot>) {
+  const index = heroes.findIndex((hero) => hero.key === 'polina')
+  const portrait = find('#portraits').children[index]!
+  assert.match(portrait.innerHTML, /Сова/)
+  portrait.click()
+  find('#paths').children.find((room) => !room.disabled && room.classes.has('elite'))!.click()
+  assert.equal(find('#who').textContent, 'Полина')
+  assert.equal(find('#life').textContent, '35 / 35')
+  assert.equal(find('#power').textContent, '4')
+  assert.equal(find('#energyMax').textContent, '/4')
+  assert.equal(find('#battleArtifacts').children[0]!.dataset.motion, 'boost')
+}
+
+test('Polina’s owl flaps, hits once, returns and resolves a second attack on interruption', () => {
+  const game = boot()
+  const { find, advance, hasFrame } = game
+  startPolina(game)
+  const fighter = find('#fighter')
+  const hits = () => find('.field').children.filter((child) => child.classes.has('impact')).length
+  find('#hand').children[0]!.click()
+  assert(fighter.classes.has('inFlight'))
+  const wing = fighter.querySelector('.owl-near')
+  const owl = fighter.querySelector('.owl-flight')
+  advance(90)
+  const raised = wing.getAttribute('transform')
+  const launch = owl.getAttribute('transform')
+  advance(270)
+  assert.notEqual(wing.getAttribute('transform'), raised)
+  assert.notEqual(owl.getAttribute('transform'), launch)
+  assert.equal(hits(), 0)
+  advance(600)
+  assert.equal(hits(), 1)
+  advance(950)
+  assert(fighter.classes.has('inFlight'))
+  advance(1300)
+  assert(!fighter.classes.has('inFlight'))
+  assert(!hasFrame())
+  assert.equal(hits(), 1)
+  find('#hand').children[2]!.click()
+  advance(150)
+  find('#hand').children[0]!.click()
+  assert.equal(fighter.dataset.motion, 'guard')
+  assert(!fighter.classes.has('inFlight'))
+  assert(!hasFrame())
+  assert.equal(hits(), 2)
+})
+
+test('with reduced motion Polina hits immediately and the owl stays perched', () => {
+  const game = boot(true)
+  const { find, hasFrame, flushTimers } = game
+  startPolina(game)
+  find('#hand').children[0]!.click()
+  assert(!hasFrame())
+  assert(!find('#fighter').classes.has('inFlight'))
+  assert.equal(find('#plant').dataset.motion, 'hurt')
+  find('#end').click()
+  flushTimers()
+  assert.equal(find('#power').textContent, '3')
+  assert.equal(find('#energyMax').textContent, '/3')
+})
+
+function beatFirstElite({ find, flushTimers }: ReturnType<typeof boot>) {
   const tanya = heroes.findIndex((hero) => hero.key === 'tanya')
   find('#portraits').children[tanya]!.click()
-  find('#paths').children[1]!.click()
-  for (const sequence of [[0, 2, 0], [0, 0, 1], [0, 1]]) {
+  find('#paths').children.find((room) => !room.disabled && room.classes.has('elite'))!.click()
+  assert.match(find('#round').textContent, /1\/13$/)
+  for (const sequence of [[0, 2, 0], [0, 0, 1], [1]]) {
     for (const index of sequence) find('#hand').children[index]!.click()
     if (!find('#end').disabled) {
       find('#end').click()
@@ -230,14 +347,46 @@ test('reward and rare cards keep their artwork when added to the deck', (t) => {
     flushTimers()
   }
   assert(find('dialog').classes.has('reward'))
+  assert.equal(find('#accept').textContent, 'Не брать карту')
+  assert(!find('#accept').hidden)
+}
+
+test('both reward dialogs allow continuing without adding a card', (t) => {
+  // The Forest Fang guards a hideout containing a rare card.
+  seedRandom(t, 9)
+  const game = boot()
+  const { find } = game
+  beatFirstElite(game)
+  find('#accept').click()
+  assert.equal(find('#mapArtifacts').children.filter((slot) => slot.classes.has('relic')).length, 2)
+  assert.equal(find('#step').textContent, 'Этап 2 из 13 · Выберите путь')
+  find('#paths').children.find((room) => !room.disabled && room.classes.has('secret'))!.click()
+  assert.equal(find('#cancel').textContent, 'Не брать карту')
+  assert(!find('#cancel').hidden)
+  find('#cancel').click()
+  assert.equal(find('#step').textContent, 'Этап 3 из 13 · Выберите путь')
+  find('#collection').click()
+  assert.equal(find('#dialogTitle').textContent, 'Ваша колода · 10')
+  assert(find('#cancel').hidden)
+  find('dialog').close()
+  find('#paths').children.find((room) => !room.disabled)!.click()
+  assert.match(find('#round').textContent, /3\/13$/)
+})
+
+test('reward and rare cards keep their artwork when added to the deck', (t) => {
+  seedRandom(t, 9)
+  const game = boot()
+  const { find } = game
+  beatFirstElite(game)
   const option = find('#options').children[2]!.children[0]!
   assert(option.classes.has('newCard'))
   option.click()
-  find('#paths').children[4]!.click()
+  find('#paths').children.find((room) => !room.disabled && room.classes.has('secret'))!.click()
   assert(find('dialog').classes.has('treasure'))
   const loot = find('#lootArt').children[0]!
   assert(loot.classes.has('rareCard'))
-  find('dialog').close()
+  assert.equal(find('#accept').textContent, 'Взять карту')
+  find('#accept').click()
   find('#collection').click()
   const deck = find('#info').children
   assert.equal(deck.length, 5)

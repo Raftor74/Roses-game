@@ -1,4 +1,5 @@
 import { $ } from './dom.ts'
+import type { Flight } from './effects.ts'
 
 // Quarterback motion in the source illustration's 682.667-unit coordinate system.
 // Time, elbow x/y, forearm direction, wrist rotation, torso lean, lead arm.
@@ -76,43 +77,25 @@ function passFlight(t: number, targetX: number, targetY: number) {
 
 const joints = ['shoulder', 'upper', 'elbow', 'forearm', 'glove', 'torso', 'lead'] as const
 
-export function quarterbackPass(fighter: HTMLElement, enemy: HTMLElement, onHit: () => void) {
-  const svg = $<SVGSVGElement>('svg', fighter)
-  const fieldBox = svg.getBoundingClientRect()
-  const plant = enemy.getBoundingClientRect()
-  const scale = 682.667 / fieldBox.width
-  const targetX = (plant.left + plant.width * 0.37 - fieldBox.left) * scale
-  const targetY = (plant.top + plant.height * 0.4 - fieldBox.top) * scale
+export const quarterbackPass: Flight = {
+  size: 682.667,
+  contact: contactMs,
+  duration: passDuration,
+  prepare: preparePass,
+}
+
+function preparePass(svg: SVGSVGElement, targetX: number, targetY: number) {
   const part = (name: string) => $<SVGElement>('.qb-' + name, svg)
   const nodes = joints.map((name) => ({ name, element: part(name) }))
   const ball = part('ball')
   const flight = part('flight')
   const laces = part('laces')
   const seam = part('seam')
-  const start = performance.now()
-  let frameId = 0
-  let pending = true
 
-  // A new card can interrupt the animation. Resolve its pending hit exactly once.
-  function hit() {
-    if (!pending) return
-    pending = false
-    onHit()
-  }
-
-  function stop() {
-    cancelAnimationFrame(frameId)
-    fighter.classList.remove('passing')
-    if (svg.isConnected) hit()
-  }
-
-  function frame(now: number) {
-    const time = Math.max(0, now - start)
-    if (time >= passDuration || !svg.isConnected) return stop()
+  return (time: number) => {
     const pose = passPose(time)
     for (const { name, element } of nodes) element.setAttribute('transform', pose[name])
     ball.setAttribute('opacity', String(pose.ball))
-    if (time >= contactMs) hit()
     const flying = time >= releaseMs && time < contactMs
     flight.setAttribute('opacity', flying ? '1' : '0')
     if (flying) {
@@ -122,10 +105,5 @@ export function quarterbackPass(fighter: HTMLElement, enemy: HTMLElement, onHit:
       laces.setAttribute('opacity', String(Math.max(0, Math.cos(p.spin))))
       seam.setAttribute('d', `M5 32 Q50 ${32 + 49 * Math.sin(p.spin)} 95 32`)
     }
-    frameId = requestAnimationFrame(frame)
   }
-
-  fighter.classList.add('passing')
-  frame(start)
-  return stop
 }

@@ -1,7 +1,8 @@
 export const ENERGY_PER_TURN = 3
 export const HAND_SIZE = 5
 export const DEFAULT_MAX_HP = 32
-export const STAGES = 5
+export const ROOMS_BEFORE_BOSS = 12
+export const STAGES = ROOMS_BEFORE_BOSS + 1
 
 export const cardTypes = ['attack', 'defense', 'heal'] as const
 export type CardType = (typeof cardTypes)[number]
@@ -20,7 +21,7 @@ export interface Card extends Effect {
 export interface StartingArtifact {
   readonly name: string
   readonly icon: string
-  readonly type: CardType
+  readonly type: CardType | 'energy'
   readonly bonus: number
 }
 
@@ -31,7 +32,7 @@ export interface Hero {
   readonly maxHp: number
   readonly color: string
   readonly portraitOffset: number
-  readonly animation: 'basic' | 'tanya' | 'igor'
+  readonly animation: 'basic' | 'tanya' | 'igor' | 'polina'
   readonly portrait: string
   readonly sprite: string
   readonly startingArtifact: StartingArtifact
@@ -110,6 +111,21 @@ export const districts = [
   enemy('fight', 'Ивовая роща', 'Плакучая лоза', 'willow', 'bloom', 41, 6, 7),
   enemy('fight', 'Маковый луг', 'Дикий мак', 'poppy', 'hunter', 39, 8),
 ]
+
+// Each return of a familiar enemy takes place in a different part of town.
+export const otherDistricts = {
+  rose: ['Арка роз', 'Дворец роз', 'Зимний сад'],
+  dew: ['Родник', 'Озеро росы', 'Затон'],
+  briar: ['Колючий ров', 'Чащоба', 'Заросший вал'],
+  trap: ['Базарная площадь', 'Крытый двор', 'Лавка трав'],
+  moon: ['Площадь звёзд', 'Обсерватория', 'Сад затмений'],
+  honey: ['Медовый двор', 'Липовая аллея', 'Цветущий холм'],
+  river: ['У переправы', 'Пристань', 'Водопад'],
+  hop: ['Старая корчма', 'Виноградник', 'Пивоварня'],
+  willow: ['Ивовый остров', 'Зелёный берег', 'Тенистый мыс'],
+  poppy: ['Алое поле', 'Долина грёз', 'Багряный склон'],
+} as const
+
 export const elites = [
   enemy('elite', 'Чёрный бор', 'Лесной клык', 'fang', 'hunter', 54, 10),
   enemy('elite', 'Каменный мост', 'Страж моста', 'warden', 'warden', 56, 8),

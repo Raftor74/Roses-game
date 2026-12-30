@@ -24,11 +24,19 @@
 | `color` | Цвет нижнего края портрета в формате `#RRGGBB` |
 | `artifact.name` | Название стартового артефакта |
 | `artifact.icon` | Квадратная иконка, например `artifact.png` |
-| `artifact.type` | `attack` для урона, `defense` для блока или `heal` для лечения |
-| `artifact.bonus` | Положительное целое число, прибавляемое к основному эффекту подходящей карты |
+| `artifact.type` | `attack` для урона, `defense` для блока, `heal` для лечения или `energy` для энергии в первый ход каждого боя |
+| `artifact.bonus` | Положительное целое число, прибавляемое к основному эффекту подходящей карты или к начальной энергии боя |
 
 Указывайте имена файлов без пути. Допустимы PNG, JPEG, JPG и WebP. Расширение и регистр должны совпадать с именем на диске. У всех героев общая стартовая колода.
 
 ## Анимация
 
 Режим `basic` использует целую фигуру для ожидания, выпада, защиты, лечения, реакции на удар, победы и поражения. Варианты `tanya` и `igor` привязаны к конкретным контурам рук и предметов на рисунках 2048 × 2048. Их маски и оси в [`actors.ts`](../src/ui/actors.ts) и [`actors.css`](../src/styles/actors.css) заданы в масштабе 1:3. Для индивидуального движения оружия понадобятся собственные маски и точки вращения.
+
+В режиме `polina` маски фигуры, руки и совы заданы в масштабе 1:2. При атаке сова отделяется от плеча. Взмахи крыльев и траектория полёта описаны в [`owl.ts`](../src/ui/owl.ts).
+
+## Иконка совы
+
+[Иконка Полины](../assets/characters/polina/artifact.png) создана встроенным ImageGen по [иконке секатора](../assets/characters/tanya/artifact.png) и [портрету Полины](../assets/characters/polina/portrait.png). Запрос приведён ниже.
+
+> Use case: style-transfer. Create one square fantasy game inventory icon. Image 1 is the frame and painting style reference. Keep the dark teal textured background, gold circular rim close to the edges, gold corner leaves and bold black contours. Replace the shears entirely with the white barn owl from Image 2, the subject reference. Show only the owl in a close three-quarter portrait, head facing the viewer, wings folded. Emphasize its white heart-shaped face, glossy dark eyes, ivory beak and cream, tawny and silver feathers. Warm hand-painted gouache highlights, crisp ink outline, clear silhouette at 40 pixels. Owl fills 80% of the square. No person, hands, shears, branch, letters, numbers or watermark.

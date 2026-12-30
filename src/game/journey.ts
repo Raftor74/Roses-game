@@ -1,6 +1,7 @@
 import { Battle } from './battle.ts'
 import {
-  STAGES, cardTypes, districts, elites, finalBoss, hideouts, rareCards, rewardCards, starter, treasures,
+  ROOMS_BEFORE_BOSS, STAGES, cardTypes, districts, elites, finalBoss, hideouts, otherDistricts,
+  rareCards, rewardCards, starter, treasures,
   type Artifact, type Card, type Enemy, type Hero, type Treasure,
 } from './content.ts'
 import { pick, shuffle } from './random.ts'
@@ -49,31 +50,43 @@ function generateRoute(): Site[] {
   const ordinary = shuffle([...districts])
   const minibosses = shuffle([...elites])
   const secrets = shuffle([...hideouts])
-  const widths = [3, ...shuffle([3, 4, pick([3, 4])]), 1]
-  const secretStages = shuffle([1, 2, 3]).slice(0, 2)
+  // Four elite encounters and one hideout per half can award all six treasures.
+  const tierSize = 3
+  const candidates = Array.from({ length: ROOMS_BEFORE_BOSS }, (_, stage) => stage)
+    .filter((stage) => stage % tierSize !== 0)
+  const middle = candidates.length / 2
+  const secretStages = [pick(candidates.slice(0, middle)), pick(candidates.slice(middle))]
   const sites: Site[] = []
+  let encounter = 0
   let previous: Site[] = []
-  for (const [stage, width] of widths.entries()) {
+  for (let stage = 0; stage < STAGES; stage++) {
+    const tier = Math.floor(stage / tierSize)
     const rooms: Room[] = []
-    if (stage === STAGES - 1) {
+    if (stage === ROOMS_BEFORE_BOSS) {
       rooms.push(finalBoss)
     } else {
-      rooms.push(takeRoom(minibosses))
+      if (stage % tierSize === 0) rooms.push(takeRoom(minibosses))
       if (secretStages.includes(stage)) rooms.push({ place: takeRoom(secrets), kind: 'secret' })
-      while (rooms.length < width) rooms.push(takeRoom(ordinary))
+      const width = stage && rooms.length ? pick([3, 4]) : 3
+      while (rooms.length < width) {
+        const enemy = ordinary[encounter++ % ordinary.length]!
+        const place = otherDistricts[enemy.skin][tier - 1] ?? enemy.place
+        rooms.push({ ...enemy, place })
+      }
     }
     // Keep room for name plates even in a four-column row on a phone.
+    const width = rooms.length
     const spread = width === 4 ? 2 : 4
     const row = shuffle(rooms).map((room, column): Site => {
       if (room.kind === 'fight' || room.kind === 'elite') {
-        room = { ...room, hp: room.hp + stage * 5, power: room.power + stage }
+        room = { ...room, hp: room.hp + tier * 5, power: room.power + tier }
       }
       return {
         ...room,
         id: sites.length + column,
         stage,
         x: width === 1 ? 50 : ((column + 0.5) * 100) / width + (Math.random() - 0.5) * spread,
-        y: 87 - stage * 19 + (width === 1 ? 0 : Math.random() - 0.5),
+        y: 100 - ((stage + 0.5) * 100) / STAGES,
         next: [],
       }
     })
@@ -109,9 +122,11 @@ export class Journey {
     this.hp = hero.maxHp
   }
 
-  private gainArtifact(): Treasure {
+  private gainArtifact(): Treasure | undefined {
     const owned = new Set(this.artifacts.map((item) => item.name))
-    const item = pick(treasures.filter((candidate) => !owned.has(candidate.name)))
+    const remaining = treasures.filter((candidate) => !owned.has(candidate.name))
+    if (!remaining.length) return
+    const item = pick(remaining)
     this.artifacts.push(item)
     return item
   }
@@ -121,9 +136,10 @@ export class Journey {
     this.path.push(site)
     if (site.kind === 'secret') {
       this.available = site.next
-      if (Math.random() < 0.5) return { artifact: this.gainArtifact() }
+      const artifact = Math.random() < 0.5 ? this.gainArtifact() : undefined
+      if (artifact) return { artifact }
       const card = pick(rareCards.filter((candidate) => !this.deck.includes(candidate)))
-      this.deck.push(card)
+      this.rewards = [card]
       return { card }
     }
     this.available = []
@@ -151,6 +167,12 @@ export class Journey {
   takeReward(card: Card): boolean {
     if (!this.rewards.includes(card)) return false
     this.deck.push(card)
+    this.rewards = []
+    return true
+  }
+
+  skipReward(): boolean {
+    if (!this.rewards.length) return false
     this.rewards = []
     return true
   }

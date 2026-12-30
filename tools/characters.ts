@@ -56,10 +56,12 @@ function loadHero(key: string, folder: string): Hero {
   ) {
     fail('portraitOffset')
   }
-  if (animation !== 'basic' && animation !== 'igor' && animation !== 'tanya') fail('animation')
+  if (animation !== 'basic' && animation !== 'igor' && animation !== 'tanya' && animation !== 'polina') {
+    fail('animation')
+  }
   if (!isObject(artifact)) fail('artifact')
   const { type, bonus } = artifact
-  if (type !== 'attack' && type !== 'defense' && type !== 'heal') fail('artifact.type')
+  if (type !== 'attack' && type !== 'defense' && type !== 'heal' && type !== 'energy') fail('artifact.type')
   if (typeof bonus !== 'number' || !Number.isSafeInteger(bonus) || bonus < 1) fail('artifact.bonus')
   return {
     key,

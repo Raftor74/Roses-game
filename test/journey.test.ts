@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Battle, resolveCard } from '../src/game/battle.ts'
 import {
-  STAGES, cardTypes, rareCards, starter, treasures, type Card, type CardType, type Treasure,
+  HAND_SIZE, STAGES, cardTypes, rareCards, starter, treasures, type Card, type CardType, type Treasure,
 } from '../src/game/content.ts'
 import { Journey } from '../src/game/journey.ts'
 import { pick } from '../src/game/random.ts'
@@ -11,15 +11,19 @@ import { card, seedRandom } from './helpers.ts'
 
 const heroes = loadHeroes()
 
-test('every room is reachable and secret rooms never follow each other', (t) => {
+test('all paths cross twelve rooms before the boss, with no unreachable rooms', (t) => {
   seedRandom(t)
+  assert.equal(STAGES, 13)
   const layouts = new Set<string>()
   for (let i = 0; i < 250; i++) {
     const { available, sites } = new Journey(heroes[0]!)
     assert.equal(available.length, 3)
     assert.equal(new Set(sites.map((site) => site.place)).size, sites.length)
     assert.equal(sites.filter((site) => site.kind === 'secret').length, 2)
+    assert.equal(sites.filter((site) => site.kind === 'elite').length, 4)
     assert.equal(sites.filter((site) => site.kind === 'boss').length, 1)
+    assert.equal(sites.at(-1)?.kind, 'boss')
+    assert.equal(sites.at(-1)?.stage, 12)
     const reachable = new Set(available)
     for (const site of sites) {
       assert(reachable.has(site))
@@ -29,14 +33,62 @@ test('every room is reachable and secret rooms never follow each other', (t) => 
       assert(site.x > 0 && site.x < 100 && site.y > 0 && site.y < 100)
       for (const target of site.next) {
         assert.equal(target.stage, site.stage + 1)
+        assert(target.y < site.y)
         assert(site.kind !== 'secret' || target.kind !== 'secret')
         reachable.add(target)
       }
     }
-    assert.equal(sites.at(-1)?.stage, STAGES - 1)
     layouts.add(sites.map((room) => room.kind + room.next.map((s) => s.id).join(',')).join('|'))
   }
   assert(layouts.size > 100)
+})
+
+test('skipping an elite reward keeps the artifact and unlocks only the next fork', () => {
+  const run = new Journey(heroes[0]!)
+  const site = run.available.find((room) => room.kind === 'elite')!
+  assert(!run.skipReward())
+  const fight = run.enter(site)
+  assert(fight instanceof Battle)
+  assert(!run.skipReward())
+  fight.enemy = 0
+  const artifact = run.complete(fight)
+  assert(artifact)
+  const offer = run.rewards[0]!
+  assert.equal(run.enter(site.next[0]!), undefined)
+  assert(run.skipReward())
+  assert(!run.skipReward())
+  assert(!run.takeReward(offer))
+  assert.deepEqual(run.deck, starter)
+  assert.equal(run.artifacts.at(-1), artifact)
+  assert.equal(run.enter(site), undefined)
+  assert(run.enter(site.next[0]!))
+})
+
+test('Polina’s owl grants one extra energy on the first turn of each fight and stacks with amber', () => {
+  const polina = heroes.find((hero) => hero.key === 'polina')
+  assert(polina)
+  const run = new Journey(polina)
+  assert.equal(run.hp, 35)
+  assert.equal(run.artifacts[0]?.name, 'Сова')
+  const first = run.enter(run.available.find((room) => room.kind === 'fight')!)
+  assert(first instanceof Battle)
+  assert.equal(first.maxHp, 35)
+  assert.equal(first.maxEnergy, 4)
+  assert.equal(first.energy, 4)
+  for (const index of [0, 0, 1, 1]) assert(first.play(index))
+  assert.equal(first.energy, 0)
+  first.nextTurn()
+  assert.equal(first.energy, 3)
+  assert.equal(first.maxEnergy, 3)
+  first.enemy = 0
+  run.complete(first)
+  assert(run.skipReward())
+  run.artifacts.push(treasures.find((item) => item.type === 'energy')!)
+  const next = run.enter(run.available.find((room) => room.kind !== 'secret')!)
+  assert(next instanceof Battle)
+  assert.equal(next.energy, 5)
+  next.nextTurn()
+  assert.equal(next.energy, 3)
 })
 
 test('each hero starts with the right health and item, bonuses follow the item', () => {
@@ -113,15 +165,25 @@ test('complete 1,000 journeys per hero with persistent health, loot and reward c
           assert.equal(site.kind, 'secret')
           assert.equal(run.active, null)
           assert.equal(run.hp, hp)
-          assert.equal(run.rewards.length, 0)
           if ('artifact' in visit) {
+            assert.equal(run.rewards.length, 0)
             assert.equal(run.artifacts.at(-1), visit.artifact)
             assert.equal(run.deck.length, deckSize)
             found.add(visit.artifact)
           } else {
             assert(rareCards.includes(visit.card))
             assert.equal(visit.card.cost, 3)
-            assert.equal(run.deck.at(-1), visit.card)
+            assert.equal(run.deck.length, deckSize)
+            assert.deepEqual(run.rewards, [visit.card])
+            assert.equal(run.enter(run.available[0]!), undefined)
+            if (i % 2 === 0) {
+              assert(run.takeReward(visit.card))
+              assert.equal(run.deck.at(-1), visit.card)
+            } else {
+              assert(run.skipReward())
+              assert.equal(run.deck.length, deckSize)
+            }
+            assert(!run.takeReward(visit.card))
             assert.equal(run.artifacts.length, items)
             found.add(visit.card)
           }
@@ -130,7 +192,7 @@ test('complete 1,000 journeys per hero with persistent health, loot and reward c
 
         assert.equal(visit.hp, hp)
         assert.equal(visit.hand.length + visit.deck.length, deckSize)
-        if (deckSize > starter.length) assert(visit.hand.includes(run.deck.at(-1)!))
+        assert.deepEqual(visit.hand, starter.slice(0, HAND_SIZE))
         if (site.next[0]) assert.equal(run.enter(site.next[0]), undefined)
         assert.equal(run.complete(visit), undefined)
         assert.equal(run.active, visit)
@@ -155,9 +217,10 @@ test('complete 1,000 journeys per hero with persistent health, loot and reward c
         assert.equal(run.enter(run.available[0]!), undefined)
         assert(!run.takeReward(rareCards[0]!))
         const choice = run.rewards[i % 3]!
-        assert(run.takeReward(choice))
+        const skip = (i + site.stage) % 4 === 0
+        assert(skip ? run.skipReward() : run.takeReward(choice))
         assert(!run.takeReward(choice))
-        assert.equal(run.deck.length, deckSize + 1)
+        assert.equal(run.deck.length, skip ? deckSize : deckSize + 1)
       }
       assert.equal(new Set(run.artifacts.map((item) => item.name)).size, run.artifacts.length)
       if (run.hp) {

@@ -62,13 +62,7 @@ export class Battle {
     this.energy = this.maxEnergy
     this.block = totalBonus(artifacts.filter((item) => item.type === 'armor'))
     this.hand = deck.slice(0, HAND_SIZE)
-    this.deck = deck.slice(HAND_SIZE)
-    // Let the player try the newest reward immediately.
-    if (deck.length > starter.length) {
-      const newest = this.deck.pop()
-      if (newest) this.deck.push(...this.hand.splice(2, 1, newest))
-    }
-    shuffle(this.deck)
+    this.deck = shuffle(deck.slice(HAND_SIZE))
   }
 
   get maxEnergy() {

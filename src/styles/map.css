@@ -6,7 +6,8 @@
   min-height: 560px;
   padding: clamp(12px, 2.5dvh, 30px) 3vw;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   justify-items: center;
   background:
     linear-gradient(#02171bed, #03262a36 19%, #0523221f 65%, #04191a66 82%, #021516f5),
@@ -91,6 +92,10 @@
   color: #ffe2a1;
   margin-top: 0.48em;
   letter-spacing: 0.045em;
+  border-bottom: 1px dotted #ffe2a199;
+}
+#step:hover {
+  color: white;
 }
 .mapTools {
   gap: clamp(6px, 0.7vw, 14px);
@@ -129,10 +134,26 @@
   }
 }
 
-/* The SVG and all button centers share the same 100 × 100 coordinate system. */
+#route {
+  width: 100%;
+  margin-block: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-color: var(--rim) #061f2299;
+  scrollbar-width: thin;
+}
+#route:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+/* The SVG and button centers share the same coordinates, with space for each row. */
 #paths {
+  --pitch: clamp(112px, 19dvh, 174px);
   position: relative;
   width: min(100%, 124dvh, 1100px);
+  height: calc(var(--stages) * var(--pitch));
+  margin: 0 auto 24px;
   container-type: size;
   isolation: isolate;
 }
@@ -180,7 +201,7 @@
   --tone: #91e4c4;
   --tint: #175c50;
   --shade: #082f33;
-  --size: clamp(44px, min(12cqh, 13cqw), 88px);
+  --size: clamp(44px, min(var(--pitch) / 2, 13cqw), 88px);
   position: absolute;
   top: var(--y);
   left: var(--x);
@@ -465,25 +486,21 @@
 .boss .roomName {
   max-width: none;
 }
-@container (width < 840px) {
-  .room {
-    --size: clamp(38px, min(10cqh, 13cqw), 88px);
+@container (width < 360px) {
+  .roomName {
+    padding-block: 0.1em;
+    overflow-wrap: anywhere;
   }
 }
-@container (height < 470px) {
-  .roomName {
-    top: calc(100% - 5px);
-    padding-block: 0.1em;
-    font-size: clamp(10px, min(2.9vw, 2.35cqh), 12px);
+@media (max-width: 470px) {
+  .satchel > span {
+    display: none;
   }
 }
 @media (max-width: 360px) {
   #map {
     --slot: 10vw;
     --tool: 32px;
-  }
-  .satchel > span {
-    font-size: 4vw;
   }
 }
 
@@ -521,7 +538,10 @@
     padding-bottom: 5px;
   }
   #paths {
-    width: min(100%, 1120px);
+    --pitch: clamp(100px, 17vw, 174px);
+    width: calc(var(--stages) * var(--pitch));
+    height: 100%;
+    margin: 0;
   }
   .roads > g {
     transform-box: view-box;
@@ -531,7 +551,7 @@
   .room {
     left: calc(100% - var(--y));
     top: var(--x);
-    --size: clamp(34px, min(9cqw, 17cqh), 68px);
+    --size: clamp(36px, min(var(--pitch) / 2, 18cqh), 68px);
   }
   .roomName {
     display: none;

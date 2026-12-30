@@ -1,9 +1,11 @@
 import type { Card, Hero } from '../game/content.ts'
+import { owlWings } from './owl.ts'
 
 export function cardMotion(hero: Hero['animation'], card: Card) {
   if (card.type === 'defense') return 'guard'
   if (card.type === 'heal') return 'restore'
   if (hero === 'igor') return card.cost === 2 ? 'rush' : 'pass'
+  if (hero === 'polina') return 'swoop'
   return 'slash'
 }
 
@@ -89,11 +91,58 @@ function footballPlayer(sprite: string) {
   </svg>`
 }
 
-// The original 2048px drawing is shared by all joints. Coordinates are at 1:3 scale.
 export function heroArt({ animation, sprite }: Hero) {
   if (animation === 'igor') return footballPlayer(sprite)
+  if (animation === 'polina') return owlKeeper(sprite)
   if (animation === 'basic') return `<img src="${sprite}" class="basicSprite" alt="">`
   return gardener(sprite)
+}
+
+// Only the area under the owl's feet needs filling when it takes off.
+// Polina, the perched owl and the bird in flight share the same 1024-unit drawing.
+function owlKeeper(sprite: string) {
+  const pieces = {
+    figure: 'M75 282H408L423 266 450 271 464 254 478 254 478 236 460 231 486 211 503 202 505 50H697V388L669 391Q646 409 616 405L621 466 646 506 638 546 813 790V1000H75Z',
+    arm: 'M615 404Q646 408 669 390L679 402 699 405 820 505V599H724L645 505 620 466Z',
+    perch: 'M349 75H502V201L486 213 462 231 480 235V258L465 256 452 273 423 268 407 283H349Z',
+    breast: 'M369 281V156L419 125Q454 154 495 132L502 191 462 227 440 238 425 241 408 279Z',
+    head: 'M416 134L423 89 467 85 505 95V143Q485 164 464 155Q434 151 428 135Z',
+  }
+  const { clips, layer } = spriteLayers('polina', pieces)
+  return `<svg viewBox="0 0 1024 1024" aria-hidden="true">
+    <defs>
+      <image id="polinaArt" width="1024" height="1024" href="${sprite}"/>
+      ${clips}
+      ${owlWings}
+    </defs>
+    <g class="p-figure">
+      <path d="M412 279Q430 248 466 230L495 265 460 293Z" fill="#424337" stroke="#18181c" stroke-width="4"/>
+      <path d="M584 383L646 390 643 476 634 545 584 500Z" fill="#1e2827"/>
+      <path d="M613 392Q648 370 667 397L641 432 615 421Z" fill="#272638"/>
+      ${layer('figure')}
+      <g class="p-arm">${layer('arm')}</g>
+      <g class="p-perch">${layer('perch')}</g>
+    </g>
+    <g class="owl-flight">
+      <g opacity=".92">
+        <use class="owl-far-tip" href="#owlPrimaries"/>
+        <use class="owl-far" href="#owlWing"/>
+      </g>
+      <g class="owl-talons">
+        <use href="#owlFoot" transform="translate(-12 3) scale(.8)"/>
+        <use href="#owlFoot"/>
+      </g>
+      <g class="owl-body">
+        <g transform="translate(-444 -175)">
+          ${layer('breast')}
+          <ellipse cx="460" cy="145" rx="33" ry="22" fill="#efddc4"/>
+          <g class="owl-head">${layer('head')}</g>
+        </g>
+      </g>
+      <use class="owl-near-tip" href="#owlPrimaries"/>
+      <use class="owl-near" href="#owlWing"/>
+    </g>
+  </svg>`
 }
 
 function gardener(sprite: string) {

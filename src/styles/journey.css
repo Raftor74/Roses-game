@@ -29,6 +29,13 @@
 #choose {
   padding-block: min(3vh, 32px);
 }
+#heroPicker {
+  width: 100%;
+}
+.heroArrow,
+#heroPages {
+  display: none;
+}
 #portraits {
   display: flex;
   flex-wrap: wrap;
@@ -41,7 +48,7 @@
   flex-direction: column;
   align-items: center;
   position: relative;
-  width: clamp(215px, min(39vw, 41vh), 420px);
+  width: clamp(180px, min(30vw, 41vh), 420px);
   border: 2px solid #e8c180;
   border-radius: 22px;
   background: linear-gradient(140deg, #214959, var(--color));
@@ -123,61 +130,161 @@
   transform: translateY(-7px);
   box-shadow: 0 0 24px #ffd77d80;
 }
-@media (max-width: 550px) {
-  .screen {
-    padding: 20px 6px;
-  }
-  #portraits {
-    gap: 10px;
-  }
-  .portrait {
-    width: 46vw;
-    font-size: 13px;
-    border-radius: 14px;
-  }
-  .portrait strong {
-    font-size: 2em;
-  }
-  .portrait b {
-    font-size: 1em;
-  }
-  .picture {
-    aspect-ratio: 0.76;
+@media (max-width: 640px), (max-width: 960px) and (max-height: 500px) {
+  #choose {
+    padding: min(2.5dvh, 24px) 0;
   }
   .eyebrow {
     letter-spacing: 0.1em;
   }
+  .screen h2 {
+    margin: 0.2em 0 0.1em;
+    font-size: min(8.5vw, 46px);
+  }
+  .screen p {
+    margin-bottom: min(1.6dvh, 20px);
+  }
+  #heroPicker {
+    --portrait-width: min(74vw, 42dvh, 370px);
+    --arrow-size: clamp(40px, 11vw, 52px);
+    max-width: calc(var(--portrait-width) + 146px);
+    -webkit-tap-highlight-color: transparent;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+  #portraits {
+    grid-area: 1 / 1;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: clamp(12px, 4vw, 24px);
+    padding: 10px calc((100% - var(--portrait-width)) / 2) 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  }
+  .portrait {
+    flex: none;
+    width: var(--portrait-width);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    font-size: clamp(13px, min(4.2vw, 2.3dvh), 18px);
+    padding-bottom: 1em;
+    border-radius: 18px;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .portrait[data-active='false'] {
+    opacity: 0.6;
+    transform: scale(0.92);
+  }
+  .portrait[data-active='true'] {
+    transform: none;
+    box-shadow: 0 0 14px #ffcd733d, inset 0 0 0 4px #062122;
+  }
+  .picture {
+    aspect-ratio: auto;
+    height: min(85vw, 40dvh, 430px);
+  }
+  .heroArrow {
+    grid-area: 1 / 1;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--arrow-size);
+    aspect-ratio: 1;
+    margin-inline: calc((100% - var(--portrait-width)) / 2 - var(--arrow-size) * 0.76);
+    border-radius: 50%;
+    border: 2px solid #e8c180;
+    color: var(--gold);
+    background: linear-gradient(#1b4749, #072527);
+    box-shadow: inset 0 0 0 3px #051e21, 0 3px 9px #000a;
+  }
+  .heroArrow:active,
+  #heroPages button:active::before {
+    filter: brightness(1.5);
+  }
+  #prevHero svg {
+    rotate: 180deg;
+  }
+  #nextHero {
+    justify-self: end;
+  }
+  #heroPages {
+    display: flex;
+    justify-content: center;
+  }
+  #heroPages button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+  }
+  #heroPages button::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    rotate: 45deg;
+    border: 1px solid var(--gold);
+    background: #051e21;
+  }
+  #heroPages [aria-current='true']::before {
+    background: var(--gold);
+    box-shadow: 0 0 9px #ffbe51;
+    outline: 1px solid var(--gold);
+    outline-offset: 3px;
+  }
+  #heroPicker:has(.portrait:only-child) :is(.heroArrow, #heroPages) {
+    display: none;
+  }
 }
-@media (orientation: landscape) and (max-height: 560px) {
-  .screen {
-    padding: 10px;
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  #choose {
+    padding-block: 4px;
+  }
+  .screen .eyebrow {
+    display: none;
   }
   .screen h2 {
-    font-size: 28px;
-    margin: 4px 0;
+    font-size: min(7dvh, 32px);
+    margin-block: 0;
   }
   .screen p {
     font-size: 15px;
-    margin-bottom: 8px;
+    margin-bottom: 0;
+  }
+  #heroPicker {
+    --portrait-width: min(73vw, 120dvh);
+  }
+  #portraits {
+    padding-block: 6px;
   }
   .portrait {
-    width: 44vh;
-    min-width: 145px;
-    font-size: 12px;
-    padding-bottom: 0.6em;
-  }
-  .portrait strong {
-    font-size: 1.6em;
-  }
-  .portrait .health {
-    font-size: 1.1em;
-    margin-bottom: 0.35em;
-  }
-  .portrait b {
-    margin-bottom: 2px;
+    height: 61dvh;
+    padding: 0 0 0 calc(var(--portrait-width) * 0.44);
+    justify-content: center;
+    font-size: clamp(12px, 3.8dvh, 17px);
+    background: linear-gradient(110deg, var(--color) 50%, #214959);
   }
   .picture {
-    aspect-ratio: 1.18;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 46%;
+    height: 100%;
+  }
+  .picture::after {
+    background: linear-gradient(to right, transparent 70%, var(--color));
+  }
+  .portrait strong {
+    margin-top: 0;
+    font-size: 1.9em;
+  }
+  .portrait .health {
+    margin-bottom: 0.4em;
+  }
+  #heroPages button {
+    height: 32px;
   }
 }
 .boosted .effect {
@@ -251,6 +358,19 @@
 }
 #battleArtifacts {
   --slot: clamp(29px, min(5vw, 6.6vh), 60px);
+  max-width: 30%;
+  gap: clamp(3px, 0.45vw, 8px);
+}
+#battleArtifacts .relic {
+  flex-shrink: 1;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
+}
+@media (max-aspect-ratio: 6/5) {
+  #battleArtifacts {
+    max-width: calc(100% - 88px);
+  }
 }
 #rank {
   color: var(--gold);
@@ -401,9 +521,18 @@
 .deckView form {
   margin-top: 6px;
 }
-.reward {
+.reward[open] {
+  display: flex;
+  flex-direction: column;
   width: min(96vw, 730px);
-  padding: 24px 12px;
+  max-height: 94dvh;
+}
+.reward {
+  padding: 20px 12px;
+}
+.reward #info {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .rewardHp {
   font-weight: bold;
@@ -416,16 +545,26 @@
   padding-inline: 1em;
 }
 .reward form {
-  display: none;
+  margin-top: 12px;
+}
+.reward #accept {
+  color: var(--gold);
+  background: #12363b;
+  border: 1px solid var(--rim);
+  box-shadow: none;
+  padding: 0.65em 1.4em;
+}
+.treasure form button {
+  padding: 0.75em 0.85em;
 }
 #options {
   display: flex;
   justify-content: center;
   gap: 4%;
-  margin: 30px 0 16px;
+  margin: 24px 0 10px;
 }
 #options > div {
-  width: 28%;
+  width: min(28%, 26dvh);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -481,6 +620,12 @@
   .reward h2 {
     font-size: 20px;
     margin: 0;
+  }
+  .reward form {
+    margin-top: 5px;
+  }
+  .reward #accept {
+    padding-block: 0.5em;
   }
   #options {
     margin: 14px 0 6px;

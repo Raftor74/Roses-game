@@ -1,10 +1,21 @@
-import { STAGES, roomTypes } from '../game/content.ts'
+import { ROOMS_BEFORE_BOSS, STAGES, roomTypes } from '../game/content.ts'
 import type { Journey, Site } from '../game/journey.ts'
 import { showArtifacts } from './artifacts.ts'
 import { showDeck } from './cards.ts'
 import { $, icon, screen, show } from './dom.ts'
 
 type Visit = (site: Site) => void
+
+function centerRoute() {
+  if ($('#map').hidden) return
+  document.querySelector('.room.open')?.scrollIntoView({ block: 'center', inline: 'center' })
+}
+
+export function setupMap() {
+  $('#paths').style.setProperty('--stages', String(STAGES))
+  $('#step').onclick = centerRoute
+  new ResizeObserver(centerRoute).observe($('#route'))
+}
 
 function reachableRooms(run: Journey) {
   const reachable = new Set(run.available)
@@ -97,6 +108,7 @@ export function showMap(run: Journey, visit: Visit) {
   const reachable = reachableRooms(run)
   paths.innerHTML = routeLines(run, reachable)
   for (const site of sites) paths.append(roomButton(run, site, reachable, visit))
+  centerRoute()
   $('#legend').innerHTML = Object.entries(roomTypes)
     .map(([kind, type]) => {
       const label = kind === 'secret' ? 'Тайник' : type.label
@@ -111,9 +123,10 @@ function showGuide() {
   )
   show(
     'Карта похода',
-    `Выберите светящийся значок. Золотая тропа ведёт к доступным локациям.
+    `Пройдите ${ROOMS_BEFORE_BOSS} комнат до боя с Алым зевом. Золотая тропа ведёт к доступным локациям.
+     Прокрутите карту, чтобы увидеть путь. Нажмите на номер этапа, чтобы вернуться к развилке.
      <div class="guideList">${entries.join('')}</div>
-     Здоровье между боями не восстанавливается. Лечитесь с помощью карт.
-     Нажмите на артефакт, чтобы увидеть его бонус. В бестиарии можно изучить тактику врагов.`
+     От карты можно отказаться, артефакт останется у вас. Здоровье между боями не восстанавливается.
+     Нажмите на артефакт, чтобы узнать его бонус. В бою нажмите на намерение врага, чтобы узнать его тактику.`
   )
 }

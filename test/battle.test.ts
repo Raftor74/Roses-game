@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Battle, resolveCard } from '../src/game/battle.ts'
 import {
-  finalBoss, rareCards, rewardCards, starter, treasures, type Artifact,
+  HAND_SIZE, finalBoss, rareCards, rewardCards, starter, treasures, type Artifact,
 } from '../src/game/content.ts'
 import { loadHeroes } from '../tools/characters.ts'
 import { card, seedRandom } from './helpers.ts'
@@ -10,6 +10,21 @@ import { card, seedRandom } from './helpers.ts'
 const rose = card('Шип розы')
 const leaf = card('Лист-щит')
 const daisy = card('Ромашка')
+
+test('new cards stay in the shuffled draw pile until after the opening hand', (t) => {
+  seedRandom(t)
+  for (const reward of [...rewardCards, ...rareCards]) {
+    const deck = [...starter, reward]
+    const battle = new Battle({ deck })
+    assert.deepEqual(battle.hand, starter.slice(0, HAND_SIZE))
+    assert(battle.deck.includes(reward))
+    assert.equal(battle.deck.length, deck.length - HAND_SIZE)
+    battle.nextTurn()
+    if (!battle.hand.includes(reward)) battle.nextTurn()
+    assert(battle.hand.includes(reward))
+    assert.deepEqual(deck, [...starter, reward])
+  }
+})
 
 test('a fight respects energy, health limits, discard recycling and defeat', () => {
   const battle = new Battle()
