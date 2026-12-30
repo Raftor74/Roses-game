@@ -127,6 +127,7 @@ nav button:hover,
   font: bold 0.9em Arial;
 }
 .popup {
+  z-index: 1;
   top: 57%;
   font: bold clamp(16px, 2.1vw, 32px) Georgia;
   white-space: nowrap;

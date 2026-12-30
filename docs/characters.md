@@ -24,10 +24,12 @@
 | `color` | Цвет нижнего края портрета в формате `#RRGGBB` |
 | `artifact.name` | Название стартового артефакта |
 | `artifact.icon` | Квадратная иконка, например `artifact.png` |
-| `artifact.type` | `attack` для урона, `defense` для блока, `heal` для лечения или `energy` для энергии в первый ход каждого боя |
-| `artifact.bonus` | Положительное целое число, прибавляемое к основному эффекту подходящей карты или к начальной энергии боя |
+| `artifact.type` | `attack` для урона, `defense` для блока, `heal` для лечения, `energy` для энергии в первый ход каждого боя или `lifesteal` для кражи HP при ударе |
+| `artifact.bonus` | Положительное целое число. Задаёт прибавку к основному эффекту карты, начальной энергии боя или предел кражи HP за удар |
 
 Указывайте имена файлов без пути. Допустимы PNG, JPEG, JPG и WebP. Расширение и регистр должны совпадать с именем на диске. У всех героев общая стартовая колода.
+
+У [плётки Анюты](../assets/characters/anyuta/hero.json) тип `lifesteal` и бонус 2. Каждый удар, включая дополнительный эффект карты, восстанавливает до 2 HP. Лечение ограничено потерей HP врага после блока и недостающим здоровьем героя. На урон карты кража HP не влияет.
 
 ## Анимация
 
@@ -35,8 +37,16 @@
 
 В режиме `polina` маски фигуры, руки и совы заданы в масштабе 1:2. При атаке сова отделяется от плеча. Взмахи крыльев и траектория полёта описаны в [`owl.ts`](../src/ui/owl.ts).
 
+В режиме `anyuta` маски туловища, руки и рукояти также заданы в масштабе 1:2. [`whip.ts`](../src/ui/whip.ts) рассчитывает положение плётки от кисти до цели. Если удар восстановил HP, к герою летит сердце.
+
 ## Иконка совы
 
 [Иконка Полины](../assets/characters/polina/artifact.png) создана встроенным ImageGen по [иконке секатора](../assets/characters/tanya/artifact.png) и [портрету Полины](../assets/characters/polina/portrait.png). Запрос приведён ниже.
 
 > Use case: style-transfer. Create one square fantasy game inventory icon. Image 1 is the frame and painting style reference. Keep the dark teal textured background, gold circular rim close to the edges, gold corner leaves and bold black contours. Replace the shears entirely with the white barn owl from Image 2, the subject reference. Show only the owl in a close three-quarter portrait, head facing the viewer, wings folded. Emphasize its white heart-shaped face, glossy dark eyes, ivory beak and cream, tawny and silver feathers. Warm hand-painted gouache highlights, crisp ink outline, clear silhouette at 40 pixels. Owl fills 80% of the square. No person, hands, shears, branch, letters, numbers or watermark.
+
+## Иконка плётки
+
+[Иконка Анюты](../assets/characters/anyuta/artifact.png) создана встроенным ImageGen по [иконке секатора](../assets/characters/tanya/artifact.png) и [боевой фигуре Анюты](../assets/characters/anyuta/battle.png). Запрос приведён ниже.
+
+> Use case: style-transfer. Create a single square fantasy game inventory icon. Image 1 provides the frame and painting style. Preserve its deep teal textured background, bright gold circular rim close to the edges, gold corner leaves and bold dark contours. Replace the shears completely with the coiled brown braided leather thorn whip held by the heroine in image 2. Show just the whip: a sturdy diamond-braided handle slanting up from bottom left, simple bronze butt cap with a wrist loop, a thick, tapered chestnut leather lash forming two clear round coils, a few small triangular thorns on the braid, and a slim forked leather tassel curling to the lower right. The handle sits in front of the coils. Give the braiding warm honey highlights, deep brown shadows and a crisp silhouette against the teal. Painterly gouache and ink, matching the existing icon. One continuous whip filling about 80 percent of the square and legible at 40 pixels. No people, hands, other objects, plants, shears, writing, numbers or watermark.

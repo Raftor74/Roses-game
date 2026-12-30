@@ -1,6 +1,6 @@
 import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_MAX_HP, type Hero } from '../src/game/content.ts'
+import { DEFAULT_MAX_HP, heroAnimations, startingArtifactTypes, type Hero } from '../src/game/content.ts'
 
 const root = join(import.meta.dirname, '..')
 const characters = join(root, 'assets/characters')
@@ -42,7 +42,7 @@ function loadHero(key: string, folder: string): Hero {
     maxHp = DEFAULT_MAX_HP,
     color = '#062324',
     portraitOffset = 12,
-    animation = 'basic',
+    animation: animationName = 'basic',
     artifact,
   } = config
   if (typeof order !== 'number' || !Number.isSafeInteger(order)) fail('order')
@@ -56,12 +56,10 @@ function loadHero(key: string, folder: string): Hero {
   ) {
     fail('portraitOffset')
   }
-  if (animation !== 'basic' && animation !== 'igor' && animation !== 'tanya' && animation !== 'polina') {
-    fail('animation')
-  }
+  const animation = heroAnimations.find((name) => name === animationName) ?? fail('animation')
   if (!isObject(artifact)) fail('artifact')
-  const { type, bonus } = artifact
-  if (type !== 'attack' && type !== 'defense' && type !== 'heal' && type !== 'energy') fail('artifact.type')
+  const { bonus } = artifact
+  const type = startingArtifactTypes.find((name) => name === artifact.type) ?? fail('artifact.type')
   if (typeof bonus !== 'number' || !Number.isSafeInteger(bonus) || bonus < 1) fail('artifact.bonus')
   return {
     key,

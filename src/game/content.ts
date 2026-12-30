@@ -6,6 +6,8 @@ export const STAGES = ROOMS_BEFORE_BOSS + 1
 
 export const cardTypes = ['attack', 'defense', 'heal'] as const
 export type CardType = (typeof cardTypes)[number]
+export const startingArtifactTypes = [...cardTypes, 'energy', 'lifesteal'] as const
+export const heroAnimations = ['basic', 'tanya', 'igor', 'polina', 'anyuta'] as const
 
 export interface Effect {
   readonly type: CardType
@@ -21,7 +23,7 @@ export interface Card extends Effect {
 export interface StartingArtifact {
   readonly name: string
   readonly icon: string
-  readonly type: CardType | 'energy'
+  readonly type: (typeof startingArtifactTypes)[number]
   readonly bonus: number
 }
 
@@ -32,7 +34,7 @@ export interface Hero {
   readonly maxHp: number
   readonly color: string
   readonly portraitOffset: number
-  readonly animation: 'basic' | 'tanya' | 'igor' | 'polina'
+  readonly animation: (typeof heroAnimations)[number]
   readonly portrait: string
   readonly sprite: string
   readonly startingArtifact: StartingArtifact

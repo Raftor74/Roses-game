@@ -116,6 +116,51 @@ test('artifacts stack on the primary effect and opening bonuses expire', () => {
   assert.equal(battle.block, 0)
 })
 
+test('the whip steals only HP lost after block and never increases damage or overheals', () => {
+  const hero = loadHeroes().find((hero) => hero.key === 'anyuta')
+  assert(hero)
+  assert.equal(hero.name, 'Анюта')
+  assert.equal(hero.maxHp, 35)
+  assert.equal(hero.startingArtifact.name, 'Плётка')
+  const artifacts = [hero.startingArtifact]
+  for (const [hp, enemy, block, damage, stolen] of [
+    [35, 40, 0, 8, 0],
+    [34, 40, 0, 8, 1],
+    [20, 40, 0, 8, 2],
+    [20, 40, 5, 3, 2],
+    [20, 40, 7, 1, 1],
+    [20, 40, 10, 0, 0],
+    [20, 1, 0, 1, 1],
+  ] as const) {
+    const battle = new Battle({ hp, maxHp: hero.maxHp, artifacts })
+    battle.enemy = enemy
+    battle.enemyBlock = block
+    const played = battle.play(0)
+    assert.equal(played?.stolen, stolen)
+    assert.equal(played?.boosts.includes(hero.startingArtifact), stolen > 0)
+    assert.equal(battle.hp, hp + stolen)
+    assert.equal(battle.enemy, enemy - damage)
+    assert.equal(battle.enemyBlock, Math.max(0, block - 8))
+    assert.equal(battle.energy, 2)
+  }
+})
+
+test('lifesteal triggers for each hit, independently of healing and other card effects', () => {
+  const whip = loadHeroes().find((hero) => hero.key === 'anyuta')!.startingArtifact
+  const battle = new Battle({ hp: 10, maxHp: 35, artifacts: [whip] })
+  battle.hand = [card('Иглы'), card('Плеть'), card('Иней'), card('Папоротник'), daisy]
+  assert.equal(battle.play(0)?.stolen, 2)
+  assert.equal(battle.play(0)?.stolen, 2)
+  assert.equal(battle.hp, 17) // Two hits plus the card's own 3 HP.
+  assert.equal(battle.play(0)?.stolen, 2)
+  assert.equal(battle.hp, 19)
+  assert.equal(battle.block, 7)
+  assert.equal(battle.play(0)?.stolen, 0)
+  assert.equal(battle.play(0)?.stolen, 0)
+  assert.equal(battle.hp, 24)
+  assert.equal(battle.enemy, finalBoss.hp - 4 - 7 - 5)
+})
+
 test('every reward and rare card consumes its exact cost and boosts only the right effect', () => {
   for (const { startingArtifact: item } of loadHeroes()) {
     for (const card of [...rewardCards, ...rareCards]) {
@@ -133,6 +178,7 @@ test('every reward and rare card consumes its exact cost and boosts only the rig
         card.value + (item.type === card.type ? item.bonus : 0)
       )
       if (card.extra) expected[card.extra.type] = card.extra.value
+      if (item.type === 'lifesteal' && expected.attack > 0) expected.heal += item.bonus
       assert.deepEqual(
         { attack: 1000 - battle.enemy, defense: battle.block, heal: battle.hp - 15 },
         expected,

@@ -1,0 +1,16 @@
+{
+  "order": 40,
+  "name": "Анюта",
+  "maxHp": 35,
+  "animation": "anyuta",
+  "portrait": "portrait.png",
+  "sprite": "battle.png",
+  "portraitOffset": 10,
+  "color": "#18291d",
+  "artifact": {
+    "name": "Плётка",
+    "icon": "artifact.png",
+    "type": "lifesteal",
+    "bonus": 2
+  }
+}

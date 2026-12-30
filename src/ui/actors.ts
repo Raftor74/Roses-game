@@ -2,6 +2,7 @@ import type { Card, Hero } from '../game/content.ts'
 import { owlWings } from './owl.ts'
 
 export function cardMotion(hero: Hero['animation'], card: Card) {
+  if (hero === 'anyuta' && (card.type === 'attack' || card.extra?.type === 'attack')) return 'whip'
   if (card.type === 'defense') return 'guard'
   if (card.type === 'heal') return 'restore'
   if (hero === 'igor') return card.cost === 2 ? 'rush' : 'pass'
@@ -94,8 +95,65 @@ function footballPlayer(sprite: string) {
 export function heroArt({ animation, sprite }: Hero) {
   if (animation === 'igor') return footballPlayer(sprite)
   if (animation === 'polina') return owlKeeper(sprite)
+  if (animation === 'anyuta') return whipBearer(sprite)
   if (animation === 'basic') return `<img src="${sprite}" class="basicSprite" alt="">`
   return gardener(sprite)
+}
+
+// The drawn coils stay in the idle pose. During a strike the handle moves
+// with the wrist and the free end of the whip travels in field coordinates.
+function whipBearer(sprite: string) {
+  const pieces = {
+    ready: 'M116 55H887V708H739V1000H116Z',
+    skirt: 'M260 732L364 636 399 545 444 450 533 463 579 446 611 511 740 828V1000H260Z',
+    torso: 'M115 57H650V375L630 375Q614 353 595 344Q590 390 578 426L597 454 629 478 614 538 579 466 529 486 444 466 396 574 369 642 302 708 234 743H115Z',
+    upper: 'M586 325L639 357 663 413 625 469 595 463 573 424Z',
+    sleeve: 'M589 440Q599 408 629 399H700L710 433Q691 442 703 472L666 502 617 472Z',
+    grip: 'M694 433L735 413 754 410 765 421 755 439 773 433 778 455 750 484 738 484 726 474 708 508 706 591H665V491L694 465Q688 450 694 433Z',
+  }
+  const { clips, layer } = spriteLayers('anyuta', pieces)
+  return `<svg viewBox="0 0 1024 1024" aria-hidden="true">
+    <defs>
+      <image id="anyutaArt" width="1024" height="1024" href="${sprite}"/>
+      ${clips}
+      <path id="lash" class="whip-line"/>
+    </defs>
+    <g class="whip-ready">${layer('ready')}</g>
+    <g class="whip-action">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="whip-thorns" fill="#815444" stroke="#351f18" stroke-width="2.5"/>
+        <use href="#lash" stroke="#311b16" stroke-width="14"/>
+        <use href="#lash" stroke="#84503d" stroke-width="9"/>
+        <use href="#lash" stroke="#da9e78" stroke-width="3" stroke-dasharray="6 12"/>
+        <g class="whip-tip" stroke="#472219" stroke-width="5">
+          <path d="M-5 0Q20-17 43-10M-5 0Q21 0 36 14"/>
+          <circle r="8" fill="#ab7452"/>
+        </g>
+      </g>
+      <path d="M288 685L408 478 567 442 602 525 414 644Z" fill="#6e6c46"/>
+      ${layer('skirt')}
+      <g class="whip-torso">
+        <path d="M559 326Q654 346 606 520L558 477Z" fill="#5a5b38"/>
+        <g class="whip-upper">
+          <circle cx="595" cy="359" r="28" fill="#e1c7a6"/>
+          ${layer('upper')}
+          <g class="whip-sleeve">
+            <circle cx="620" cy="433" r="26" fill="#ddc3a5"/>
+            ${layer('sleeve')}
+            <g class="whip-grip">
+              <circle cx="697" cy="450" r="13" fill="#c88766"/>
+              ${layer('grip')}
+            </g>
+          </g>
+        </g>
+        ${layer('torso')}
+      </g>
+      <g class="whip-heart" opacity="0">
+        <circle r="46" fill="#ffb745" opacity=".27"/>
+        <use href="#heart" x="-35" y="-35" width="70" height="70" color="#ff4949" stroke="#fff9cd" stroke-width="1"/>
+      </g>
+    </g>
+  </svg>`
 }
 
 // Only the area under the owl's feet needs filling when it takes off.

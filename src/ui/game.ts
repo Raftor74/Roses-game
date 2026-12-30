@@ -5,13 +5,20 @@ import { cardMotion, heroArt } from './actors.ts'
 import { artifactLine, showArtifacts, showTreasure } from './artifacts.ts'
 import { cardButton, describeCard, showDeck } from './cards.ts'
 import { $, button, icon, screen, show } from './dom.ts'
-import { animateFlight, motion, popup, showHit } from './effects.ts'
+import { animateFlight, motion, popup, showHit, type Flight } from './effects.ts'
 import { enemyArt, enemyModels } from './enemies.ts'
 import { enemyTurn, inspectEnemy, openBestiary, renderEnemy } from './enemy-ui.ts'
 import { setupHeroPicker } from './heroes.ts'
 import { setupMap, showMap } from './map.ts'
 import { owlStrike } from './owl.ts'
 import { quarterbackPass } from './pass.ts'
+import { whipStrike } from './whip.ts'
+
+const flights: Partial<Record<ReturnType<typeof cardMotion>, Flight>> = {
+  pass: quarterbackPass,
+  swoop: owlStrike,
+  whip: whipStrike,
+}
 
 function choose() {
   screen('#choose')
@@ -180,27 +187,35 @@ function beginBattle(run: Journey, game: Battle, map: () => void) {
     const { hp, enemy, block, enemyBlock } = game
     const played = game.play(i)
     if (!played) return
-    for (const item of played.boosts) motion('#battleArtifacts-' + game.artifacts.indexOf(item), 'boost')
     interruptFlight()
     const action = cardMotion(hero.animation, played.card)
+    const flight = flights[action]
+    $('#fighter').classList.toggle('stealing', played.stolen > 0)
     motion('#fighter', action)
     const damage = enemy - game.enemy
     const defeated = !game.enemy
     const absorbed = enemyBlock - game.enemyBlock
+    const gains: string[] = []
+    if (game.block > block) gains.push('+' + (game.block - block) + ' блок')
+    if (game.hp > hp) gains.push('+' + (game.hp - hp) + ' ♥')
+    const showGains = () => {
+      for (const item of played.boosts) motion('#battleArtifacts-' + game.artifacts.indexOf(item), 'boost')
+      if (gains.length) popup('hero', gains.join(' · '), '#aeffdf')
+    }
+    if (!played.stolen) showGains()
+    const onHit = () => {
+      if (damage || absorbed) showHit(damage, defeated, absorbed)
+      if (played.stolen) showGains()
+    }
     if (
-      (action === 'pass' || action === 'swoop') &&
+      flight &&
       typeof requestAnimationFrame === 'function' &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      const flight = action === 'swoop' ? owlStrike : quarterbackPass
-      stopFlight = animateFlight($('#fighter'), $('#plant'), flight, () => showHit(damage, defeated, absorbed))
-    } else if (damage || absorbed) {
-      showHit(damage, defeated, absorbed)
+      stopFlight = animateFlight($('#fighter'), $('#plant'), flight, onHit)
+    } else {
+      onHit()
     }
-    const gains = []
-    if (game.block > block) gains.push('+' + (game.block - block) + ' блок')
-    if (game.hp > hp) gains.push('+' + (game.hp - hp) + ' ♥')
-    if (gains.length) popup('hero', gains.join(' · '), '#aeffdf')
     render()
   }
 

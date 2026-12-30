@@ -9,7 +9,7 @@ export interface Flight {
   prepare(svg: SVGSVGElement, targetX: number, targetY: number): (time: number) => void
 }
 
-// Both projectiles travel in the hero's SVG coordinates, even outside the sprite.
+// Ranged attacks use the hero's SVG coordinates, even outside the sprite.
 export function animateFlight(fighter: HTMLElement, enemy: HTMLElement, flight: Flight, onHit: () => void) {
   const svg = $<SVGSVGElement>('svg', fighter)
   const box = svg.getBoundingClientRect()

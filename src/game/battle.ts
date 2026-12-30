@@ -30,6 +30,7 @@ interface BattleOptions {
 export class Battle {
   readonly maxHp: number
   readonly artifacts: readonly Artifact[]
+  private readonly lifesteal: number
   readonly site: Enemy
   hp: number
   enemy: number
@@ -54,6 +55,7 @@ export class Battle {
   }: BattleOptions = {}) {
     this.maxHp = maxHp
     this.artifacts = [...artifacts]
+    this.lifesteal = totalBonus(artifacts.filter((item) => item.type === 'lifesteal'))
     this.site = site
     this.hp = hp
     this.enemy = site.hp
@@ -92,17 +94,27 @@ export class Battle {
     this.discard.push(card)
     this.energy -= card.cost
     const { effects, boosts } = resolveCard(card, this.artifacts)
-    for (const effect of effects) this.apply(effect)
-    return { card, boosts }
+    let stolen = 0
+    for (const effect of effects) {
+      const hp = this.hp
+      this.apply(effect)
+      if (effect.type === 'attack') stolen += this.hp - hp
+    }
+    // Unlike a card's printed bonuses, lifesteal can only trigger after the hit.
+    if (stolen) boosts.push(...this.artifacts.filter((item) => item.type === 'lifesteal'))
+    return { card, boosts, stolen }
   }
 
   apply({ type, value }: Effect) {
     switch (type) {
       case 'attack': {
         const absorbed = Math.min(value, this.enemyBlock)
+        const damage = Math.min(this.enemy, value - absorbed)
         this.pressure += value
         this.enemyBlock -= absorbed
-        this.enemy = Math.max(0, this.enemy - (value - absorbed))
+        this.enemy -= damage
+        // Only HP actually lost to this hit can be stolen, including on secondary attacks.
+        this.hp = Math.min(this.maxHp, this.hp + Math.min(this.lifesteal, damage))
         break
       }
       case 'defense':

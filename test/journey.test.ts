@@ -91,6 +91,23 @@ test('Polina’s owl grants one extra energy on the first turn of each fight and
   assert.equal(next.energy, 3)
 })
 
+test('Anyuta keeps the HP stolen on the winning hit in the next fight', () => {
+  const run = new Journey(heroes.find((hero) => hero.key === 'anyuta')!)
+  const first = run.enter(run.available.find((room) => room.kind === 'fight')!)
+  assert(first instanceof Battle)
+  first.hp = 26
+  first.enemy = 2
+  assert.equal(first.play(0)?.stolen, 2)
+  run.complete(first)
+  assert.equal(run.hp, 28)
+  assert(run.skipReward())
+  const next = run.enter(run.available.find((room) => room.kind !== 'secret')!)
+  assert(next instanceof Battle)
+  assert.equal(next.hp, 28)
+  assert.equal(next.play(0)?.stolen, 2)
+  assert.equal(next.hp, 30)
+})
+
 test('each hero starts with the right health and item, bonuses follow the item', () => {
   for (const hero of heroes) {
     const run = new Journey(hero)

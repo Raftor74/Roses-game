@@ -40,7 +40,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(14px, 3vw, 54px);
+  gap: clamp(12px, 2vw, 36px);
   width: 100%;
 }
 .portrait {
@@ -48,7 +48,8 @@
   flex-direction: column;
   align-items: center;
   position: relative;
-  width: clamp(180px, min(30vw, 41vh), 420px);
+  flex: 1 1 140px;
+  max-width: min(41vh, 420px);
   border: 2px solid #e8c180;
   border-radius: 22px;
   background: linear-gradient(140deg, #214959, var(--color));
@@ -130,6 +131,29 @@
   transform: translateY(-7px);
   box-shadow: 0 0 24px #ffd77d80;
 }
+@media (min-width: 641px) and (max-width: 820px) {
+  .portrait {
+    font-size: 13px;
+  }
+}
+@media (min-width: 641px) and (min-height: 800px) and (orientation: portrait) {
+  #choose {
+    padding-block: 1.25dvh;
+  }
+  #choose p {
+    margin-bottom: 2dvh;
+  }
+  #portraits:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, min(38vw, 26dvh, 420px));
+  }
+  .portrait {
+    font-size: clamp(13px, 1.45vw, 20px);
+  }
+  .picture {
+    aspect-ratio: 1.12;
+  }
+}
 @media (max-width: 640px), (max-width: 960px) and (max-height: 500px) {
   #choose {
     padding: min(2.5dvh, 24px) 0;
@@ -168,6 +192,7 @@
   .portrait {
     flex: none;
     width: var(--portrait-width);
+    max-width: none;
     scroll-snap-align: center;
     scroll-snap-stop: always;
     font-size: clamp(13px, min(4.2vw, 2.3dvh), 18px);

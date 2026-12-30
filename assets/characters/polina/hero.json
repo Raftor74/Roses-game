@@ -1,0 +1,16 @@
+{
+  "order": 30,
+  "name": "Полина",
+  "maxHp": 35,
+  "animation": "polina",
+  "portrait": "portrait.png",
+  "sprite": "battle.png",
+  "portraitOffset": 10,
+  "color": "#171c2a",
+  "artifact": {
+    "name": "Сова",
+    "icon": "artifact.png",
+    "type": "energy",
+    "bonus": 1
+  }
+}

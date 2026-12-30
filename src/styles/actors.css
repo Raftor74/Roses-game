@@ -370,6 +370,19 @@
   }
 }
 
+.whip-ready {
+  transform-origin: 50% 94%;
+  animation: basicIdle 2.5s ease-in-out infinite alternate;
+}
+.whip-action,
+.inFlight .whip-ready,
+#fighter:not(.stealing) .whip-heart {
+  display: none;
+}
+.inFlight .whip-action {
+  display: inline;
+}
+
 /* One transparent sprite is enough for the default character. */
 .basicSprite {
   position: relative;

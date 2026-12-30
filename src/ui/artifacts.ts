@@ -21,6 +21,7 @@ const effects = {
 }
 
 export function effect(item: Artifact) {
+  if (item.type === 'lifesteal') return `Крадёт до\u00a0${item.bonus}\u00a0HP при ударе`
   return `+${item.bonus} ${effects[item.type]}`
 }
 
@@ -33,12 +34,15 @@ export function artifactLine(item: Artifact, selected = false) {
 
 function inspectArtifact(item: Artifact, items: readonly Artifact[]) {
   const others = items.filter((other) => other !== item)
+  const hint = item.type === 'lifesteal'
+    ? 'Герой восстанавливает HP за счёт урона, прошедшего через блок врага. Урон карты остаётся прежним.'
+    : 'Бонусы складываются и действуют до конца похода. Усиленные значения на картах выделены зелёным.'
   show(
     'Артефакты',
     `<div class="artifactList">
       ${artifactLine(item, true)}${others.map((other) => artifactLine(other)).join('')}
      </div>
-     Бонусы складываются и действуют до конца похода. Усиленные значения на картах выделены зелёным.`
+     ${hint}`
   )
 }
 
